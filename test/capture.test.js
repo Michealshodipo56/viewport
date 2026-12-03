@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {capture,validateEndpoint} from '../src/capture.js';
+test('capture endpoint is optional',()=>assert.equal(validateEndpoint(' '),''));
+test('accept HTTPS endpoint',()=>assert.equal(validateEndpoint('https://example.com/capture'),'https://example.com/capture'));
+for(const value of ['http://example.com','javascript:alert(1)','https://user:pass@example.com','not a url'])test('reject endpoint '+value,()=>assert.throws(()=>validateEndpoint(value)));
+test('missing endpoint rejects without request',async()=>assert.rejects(capture('',{},null),/Configure/));
+test('capture sends JSON and returns PNG',async(t)=>{
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    assert.equal(url,'https://example.com/capture');assert.equal(options.method,'POST');assert.equal(options.credentials,'omit');
+    assert.deepEqual(JSON.parse(options.body),{url:'https://example.org',width:1920,height:1080,fullPage:false});
+    return new Response(new Uint8Array([137,80,78,71]),{headers:{'Content-Type':'image/png'}});
+  });
+  const blob=await capture('https://example.com/capture',{url:'https://example.org',width:1920,height:1080,fullPage:false});assert.equal(blob.size,4);
+});
+test('non-PNG response rejects',async(t)=>{t.mock.method(globalThis,'fetch',async()=>new Response('no'));await assert.rejects(capture('https://example.com',{}),/PNG/);});
+test('HTTP error is explicit',async(t)=>{t.mock.method(globalThis,'fetch',async()=>new Response('',{status:429}));await assert.rejects(capture('https://example.com',{}),/429/);});
