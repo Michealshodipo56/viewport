@@ -14,3 +14,5 @@ jobs:
           node-version: '22'
       - run: npm run check
       - run: npm test
+      - run: npm --prefix renderer test
+      - run: find renderer -name '*.mjs' -print0 | xargs -0 -n1 node --check
