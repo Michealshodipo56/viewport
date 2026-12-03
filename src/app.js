@@ -95,7 +95,10 @@ $('fullscreen').addEventListener('click',async()=>{
   try{if(!canvas.requestFullscreen)throw new Error();await canvas.requestFullscreen();}
   catch{canvas.classList.add('pseudo-fullscreen');}
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape')canvas.classList.remove('pseudo-fullscreen');});
+function fullscreenState(){const active=Boolean(document.fullscreenElement)||canvas.classList.contains('pseudo-fullscreen');$('fullscreen').setAttribute('aria-pressed',String(active));$('fullscreen').setAttribute('aria-label',active?'Exit fullscreen':'Fullscreen');$('fullscreen').title=active?'Exit fullscreen':'Fullscreen';}
+document.addEventListener('fullscreenchange',fullscreenState);
+new MutationObserver(fullscreenState).observe(canvas,{attributes:true,attributeFilter:['class']});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')canvas.classList.remove('pseudo-fullscreen');});fullscreenState();
 const dialog=$('settings');
 $('settings-button').addEventListener('click',()=>{
   $('theme').value=state.settings.theme;$('endpoint').value=state.settings.endpoint;$('settings-error').textContent='';dialog.showModal();
