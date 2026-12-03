@@ -2,14 +2,17 @@ import {chromium} from 'playwright';
 import {spawn} from 'node:child_process';
 import assert from 'node:assert/strict';
 const child=spawn(process.execPath,['tools/serve.mjs'],{cwd:new URL('../../',import.meta.url),stdio:'ignore'});
-let browser;
+let browser,page;
 try{
  for(let i=0;i<40;i++){try{if((await fetch('http://127.0.0.1:4173')).ok)break;}catch{}await new Promise(r=>setTimeout(r,100));}
  browser=await chromium.launch({headless:true});
- const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('https://example.com/**',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width"><h1>Preview fixture</h1>'}));
  await page.goto('http://127.0.0.1:4173');
+ await page.waitForFunction(()=>document.querySelectorAll('.device').length===7);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=390),'Page must fit 390px viewport');
+ assert.ok(await page.locator('.url-form').evaluate(el=>{const input=el.querySelector('.address').getBoundingClientRect(),button=el.querySelector('button').getBoundingClientRect();return input.right<=button.left&&button.right<=390;}),'URL controls must not overlap');
  await page.getByRole('textbox',{name:'Website URL'}).fill('https://example.com');
  await page.getByRole('button',{name:'Preview',exact:true}).click();
  await page.frameLocator('#frame').getByText('Preview fixture').waitFor();
@@ -40,4 +43,4 @@ try{
  assert.ok(await page.locator('#surface').evaluate(el=>parseFloat(getComputedStyle(el).transitionDuration)<.01));
  await page.screenshot({path:'viewport-mobile.png'});
  console.log('Mobile smoke test passed.');
-}finally{await browser?.close();child.kill();}
+}catch(error){if(page){await page.screenshot({path:'viewport-mobile.png'}).catch(()=>{});console.error(await page.evaluate(()=>({innerWidth,scrollWidth:document.documentElement.scrollWidth,visualViewport:visualViewport?.width,controls:[...document.querySelectorAll('.url-form,.address,.primary,.devices,.canvas')].map(el=>({class:el.className,x:el.getBoundingClientRect().x,width:el.getBoundingClientRect().width}))})).catch(()=>null));}throw error;}finally{await browser?.close();child.kill();}
