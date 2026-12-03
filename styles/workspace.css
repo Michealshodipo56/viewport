@@ -5,3 +5,5 @@
 .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}.stage.overflowing{display:block}.stage.overflowing .surface{margin:0;max-width:none;max-height:none}
 
 .dimensions input[aria-invalid=true]{border-color:var(--error);box-shadow:0 0 0 1px var(--error)}
+
+#workspace,.controls,.url-form,.tool-row,.canvas,.stage{min-width:0;width:100%}.controls{grid-template-columns:minmax(0,1fr)}.devices{min-width:0;flex:0 1 auto}.device{flex:none}.url-form>.primary{flex:none;white-space:nowrap}.address{flex:1 1 0%}.address input{flex:1 1 0%;width:0}.status-row p{min-width:0;overflow-wrap:anywhere}
