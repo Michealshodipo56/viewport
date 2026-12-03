@@ -33,6 +33,7 @@ export function normalizeUrl(value) {
   return parsed.href;
 }
 export function fitScale(availableWidth, availableHeight, width, height) {
+  if (![availableWidth,availableHeight,width,height].every(Number.isFinite) || width <= 0 || height <= 0) return 0.01;
   return Math.max(0.01, Math.min(1, availableWidth / width, availableHeight / height));
 }
 export function zoomScale(value) { return Math.max(0.05, Math.min(2, value)); }
