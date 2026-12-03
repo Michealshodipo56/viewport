@@ -29,3 +29,5 @@ test('null storage and malformed settings fall back safely',()=>{assert.deepEqua
 test('fits desktop viewport on narrow screen',()=>assert.equal(fitScale(328,400,1920,1080),328/1920));
 
 test('rotating twice restores custom dimensions',()=>{const d=rotate(800,600);assert.deepEqual(rotate(d.width,d.height),{width:800,height:600});});
+
+test('fit remains finite for hidden or invalid stage dimensions',()=>{assert.equal(fitScale(0,0,1920,1080),.01);assert.equal(fitScale(NaN,300,1920,1080),.01);assert.equal(fitScale(300,300,0,1080),.01);});
