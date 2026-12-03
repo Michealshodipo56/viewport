@@ -38,8 +38,8 @@ export function fitScale(availableWidth, availableHeight, width, height) {
 }
 export function zoomScale(value) { return Math.max(0.05, Math.min(2, value)); }
 export function rotate(width, height) { return { width: height, height: width }; }
-export function readSettings(storage) {
-  try { const data = JSON.parse(storage.getItem('viewport.settings') || '{}'); return { theme: data.theme === 'light' ? 'light' : 'dark', endpoint: typeof data.endpoint === 'string' ? data.endpoint : '' }; } catch { return { theme: 'dark', endpoint: '' }; }
+export function readSettings(storage, defaultEndpoint='') {
+  try { const data = JSON.parse(storage.getItem('viewport.settings') || '{}'); return { theme: data.theme === 'light' ? 'light' : 'dark', endpoint: typeof data.endpoint === 'string' && data.endpoint.trim() ? data.endpoint : defaultEndpoint }; } catch { return { theme: 'dark', endpoint: defaultEndpoint }; }
 }
 export function saveSettings(storage, data) {
   try { storage.setItem('viewport.settings', JSON.stringify(data)); } catch { /* private browsing */ }
