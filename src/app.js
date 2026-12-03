@@ -28,6 +28,7 @@ function setSize(width,height,id=null){
   for(const b of $('devices').children)b.setAttribute('aria-pressed',String(b.dataset.preset===state.preset));
   preview.size(width,height);preview.fit();
   if(state.mode==='capture'&&state.url) render();
+  else if(state.url)status('Viewport updated to '+width+' × '+height+'.')
 }
 function custom(){try{setSize(dimension($('width').value),dimension($('height').value));if(!state.url)status('Ready to preview.');}catch(e){status(e.message,true);}}
 $('width').addEventListener('change',custom);$('height').addEventListener('change',custom);
