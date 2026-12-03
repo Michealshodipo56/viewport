@@ -12,3 +12,5 @@ test('rejects missing, null and string dimensions',()=>{for(const v of [null,{},
 test('rejects URL larger than input budget',()=>assert.throws(()=>parseCapture({...valid,url:'https://example.com/'+ 'x'.repeat(2048)})));
 
 test('reads bounded JSON from chunks',async()=>{const {readJson}=await import('../lib/input.mjs');const {Readable}=await import('node:stream');assert.deepEqual(await readJson(Readable.from([Buffer.from('{"a":'),Buffer.from('1}')])),{a:1});await assert.rejects(readJson(Readable.from([Buffer.from('{')])));});
+
+test('rejects request streams exceeding byte limit',async()=>{const {readJson}=await import('../lib/input.mjs');const {Readable}=await import('node:stream');await assert.rejects(readJson(Readable.from([Buffer.from('123'),Buffer.from('456')]),5),/too large/);});
