@@ -7,3 +7,5 @@ test('rate limit expires',()=>{let now=0;const limiter=createLimiter({max:2,wind
 test('rate quota is per client',()=>{const limiter=createLimiter({max:1});limiter.acquire('a')();assert.equal(limiter.acquire('a'),null);assert.ok(limiter.acquire('b'));});
 
 test('parallel budget releases one slot at a time',()=>{const limiter=createLimiter({parallel:2});const a=limiter.acquire('a'),b=limiter.acquire('b');assert.ok(a&&b);assert.equal(limiter.acquire('c'),null);a();assert.ok(limiter.acquire('c'));b();});
+
+test('busy attempts do not consume client quota',()=>{const limiter=createLimiter({max:1});const a=limiter.acquire('a');assert.equal(limiter.acquire('b'),null);a();assert.ok(limiter.acquire('b'));});
