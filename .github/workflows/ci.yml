@@ -16,3 +16,12 @@ jobs:
       - run: npm test
       - run: npm --prefix renderer test
       - run: find renderer -name '*.mjs' -print0 | xargs -0 -n1 node --check
+      - run: npm --prefix renderer install --no-audit --no-fund
+      - run: cd renderer && npx playwright install --with-deps chromium
+      - run: node renderer/test/browser-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-preview
+          path: viewport-mobile.png
+          if-no-files-found: ignore
