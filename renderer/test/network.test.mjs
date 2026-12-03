@@ -11,3 +11,5 @@ test('blocks documentation, benchmarking and reserved ranges',()=>{for(const ip 
 test('rejects empty resolver results',async()=>assert.rejects(resolvePublic('example.com',async()=>[])));
 
 test('rejects non-IPv4 resolver answers',async()=>assert.rejects(resolvePublic('example.com',async()=>[{address:'2001:4860:4860::8888'}])));
+
+test('does not resolve a public IPv4 literal',async()=>assert.equal(await resolvePublic('8.8.8.8',async()=>{throw Error('unexpected DNS');}),'8.8.8.8'));
