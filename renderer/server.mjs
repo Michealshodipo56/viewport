@@ -2,7 +2,7 @@ import {createServer} from 'node:http';
 import {makeProxy} from './lib/proxy.mjs';
 import {parseCapture,readJson} from './lib/input.mjs';
 import {createLimiter} from './lib/limiter.mjs';
-import {renderScreenshot} from './lib/browser.mjs';
+import {captureInWorker} from './lib/worker.mjs';
 const origin=process.env.VIEWPORT_ORIGIN;
 if(!origin||!/^https:\/\/[^/]+$/.test(origin))throw new Error('Set VIEWPORT_ORIGIN to the exact HTTPS frontend origin.');
 const proxy=makeProxy();
@@ -20,7 +20,7 @@ const server=createServer({requestTimeout:35000,headersTimeout:10000,maxHeaderSi
  if(!release){res.writeHead(429,{'Retry-After':'15'});res.end('Renderer busy.');return;}
  try{
   let input;try{input=parseCapture(await readJson(req));}catch{res.writeHead(400);res.end('Invalid capture request.');return;}
-  const png=await renderScreenshot(input,proxyAddress);
+  const png=await captureInWorker(input,proxyAddress);
   res.writeHead(200,{'Content-Type':'image/png','Content-Length':png.length});res.end(png);
  }catch{if(!res.headersSent)res.writeHead(502);res.end('Unable to capture website.');}
  finally{release();}
