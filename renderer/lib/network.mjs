@@ -14,7 +14,8 @@ export function publicIPv4(ip){
 }
 export function targetUrl(value){
  const url=new URL(value);
- if(!['http:','https:'].includes(url.protocol)||url.username||url.password||!url.hostname.includes('.')||url.hostname.endsWith('.local')||url.hostname.endsWith('.internal')||url.hostname.endsWith('.localhost'))throw new Error('Public HTTP(S) URLs only.');
+ const host=url.hostname.toLowerCase().replace(/\.$/,'');
+ if(!['http:','https:'].includes(url.protocol)||url.username||url.password||!host.includes('.')||host.endsWith('.local')||host.endsWith('.internal')||host.endsWith('.localhost'))throw new Error('Public HTTP(S) URLs only.');
  const port=Number(url.port||(url.protocol==='https:'?443:80));
  if(port!==(url.protocol==='https:'?443:80))throw new Error('Standard HTTP(S) ports only.');
  if(isIP(url.hostname)&&!publicIPv4(url.hostname))throw new Error('Non-public address.');
