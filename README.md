@@ -14,3 +14,7 @@ Run `npm run build` to generate `dist/`, containing only the static frontend. Th
 - Capture: an optional remote screenshot endpoint, configured under Settings. The interface expects a POST with JSON `{url,width,height,fullPage}` and a successful PNG response. Capture is a snapshot, not live interaction. Only use a trusted endpoint that restricts outbound network access. A standalone Chromium renderer is included in `renderer/`. It is not deployed by the repository; see [renderer setup](renderer/README.md).
 
 The browser never attempts to bypass a target website's frame restrictions. Do not use this tool for private or authenticated pages. Settings are stored locally on the device.
+
+## Production capture configuration
+
+Set `VIEWPORT_CAPTURE_ENDPOINT` in the Vercel project's Production environment to the public HTTPS `/capture` endpoint and redeploy the frontend. This is a public URL, not a secret. It becomes the default for all visitors, while a non-empty local Settings override takes precedence. Do not place tokens or credentials in this variable. The renderer must permit the exact production frontend origin and enforce isolation and abuse controls before being exposed.
