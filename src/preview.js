@@ -17,6 +17,7 @@ export class Preview {
       node.style.transform='scale('+scale+')';
     }
     this.stage.classList.toggle('overflowing', this.width*scale>this.stage.clientWidth-space || this.height*scale>this.stage.clientHeight-space);
+    this.stage.style.setProperty('--preview-scale',String(scale));
     this.onScale(scale, this.zoom===null);
   }
   adjust(delta) {
