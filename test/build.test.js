@@ -6,4 +6,5 @@ test('build produces only public frontend assets',async()=>{
  execFileSync(process.execPath,['tools/build.mjs']);
  assert.deepEqual((await readdir('dist')).sort(),['favicon.svg','index.html','src','styles']);
  const html=await readFile('dist/index.html','utf8');assert.match(html,/src="\/src\/app.js"/);
+ const config=await readFile('dist/src/config.js','utf8');assert.match(config,/export const defaultCaptureEndpoint = /);
 });
