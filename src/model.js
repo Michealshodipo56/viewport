@@ -20,7 +20,7 @@ export function dimension(value) {
 export function normalizeUrl(value) {
   let raw = String(value).trim();
   if (!raw) throw new Error('Paste a website URL first.');
-  if (!/^[a-z][a-z\d+.-]*:/i.test(raw)) raw = 'https://' + raw;
+  if (!/^[a-z][a-z\d+.-]*:\/\//i.test(raw) && !/^(javascript|data|file|blob|mailto|tel):/i.test(raw)) raw = 'https://' + raw;
   let parsed;
   try { parsed = new URL(raw); } catch { throw new Error('Enter a valid website URL.'); }
   if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password) {
