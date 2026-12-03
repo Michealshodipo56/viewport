@@ -24,13 +24,18 @@ for(const p of presets){
 function setSize(width,height,id=null){
   state.width=width;state.height=height;
   state.preset=id??presets.find(p=>p.width===width&&p.height===height)?.id??null;
-  $('width').value=width;$('height').value=height;$('resolution').textContent=width+' × '+height;
+  $('width').value=width;$('height').value=height; $('width').removeAttribute('aria-invalid');$('height').removeAttribute('aria-invalid');$('resolution').textContent=width+' × '+height;
   for(const b of $('devices').children)b.setAttribute('aria-pressed',String(b.dataset.preset===state.preset));
   preview.size(width,height);preview.fit();
   if(state.mode==='capture'&&state.url) render();
   else if(state.url)status('Viewport updated to '+width+' × '+height+'.')
 }
-function custom(){try{setSize(dimension($('width').value),dimension($('height').value));if(!state.url)status('Ready to preview.');}catch(e){status(e.message,true);}}
+function custom(){
+  let invalid=false;
+  for(const id of ['width','height']){try{dimension($(id).value);$(id).removeAttribute('aria-invalid');}catch{invalid=true;$(id).setAttribute('aria-invalid','true');}}
+  if(invalid){status('Dimensions must be whole numbers from 240 to 4096.',true);return;}
+  setSize(dimension($('width').value),dimension($('height').value));if(!state.url)status('Ready to preview.');
+}
 $('width').addEventListener('change',custom);$('height').addEventListener('change',custom);
 for(const id of ['width','height'])$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur();}});
 $('rotate').addEventListener('click',()=>{const d=rotate(state.width,state.height);setSize(d.width,d.height);});
