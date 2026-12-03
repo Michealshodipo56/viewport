@@ -17,3 +17,5 @@ test('settings roundtrip',()=>{let value;const storage={setItem(k,v){value=v;},g
 test('normalizes a bare hostname with port',()=>assert.equal(normalizeUrl('example.com:443/a'),'https://example.com/a'));
 
 test('rejects local DNS suffixes',()=>{for(const url of ['http://foo.local','http://foo.internal','http://foo.localhost','http://foo.local.'])assert.throws(()=>normalizeUrl(url));});
+
+test('rejects numeric loopback representations',()=>{for(const url of ['http://2130706433','http://0x7f000001','http://127.1','http://[::1]'])assert.throws(()=>normalizeUrl(url));});
