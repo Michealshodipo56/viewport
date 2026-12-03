@@ -13,3 +13,5 @@ test('fit constrains both axes and never upscales',()=>{assert.equal(fitScale(96
 test('zoom clamps and rotate swaps',()=>{assert.equal(zoomScale(3),2);assert.equal(zoomScale(0),.05);assert.deepEqual(rotate(1920,1080),{width:1080,height:1920});});
 test('settings tolerate broken and blocked storage',()=>{assert.deepEqual(readSettings({getItem:()=>'{'}),{theme:'dark',endpoint:''});assert.doesNotThrow(()=>saveSettings({setItem(){throw Error();}},{}));});
 test('settings roundtrip',()=>{let value;const storage={setItem(k,v){value=v;},getItem(){return value;}};saveSettings(storage,{theme:'light',endpoint:'https://example.com/capture'});assert.deepEqual(readSettings(storage),{theme:'light',endpoint:'https://example.com/capture'});});
+
+test('normalizes a bare hostname with port',()=>assert.equal(normalizeUrl('example.com:443/a'),'https://example.com/a'));
