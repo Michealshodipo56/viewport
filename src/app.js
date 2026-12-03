@@ -1,10 +1,11 @@
 import {presets,dimension,normalizeUrl,rotate,readSettings,saveSettings} from './model.js';
 import {icon,installIcons} from './icons.js';
 import {Preview} from './preview.js';
+import {defaultCaptureEndpoint} from './config.js';
 import {capture,validateEndpoint,download} from './capture.js';
 const $=id=>document.getElementById(id);
 let storage;try{storage=window.localStorage;}catch{storage=null;}
-const state={width:1920,height:1080,preset:'desktop',url:'',mode:'live',settings:readSettings(storage),controller:null,blob:null,objectUrl:null,request:0};
+const state={width:1920,height:1080,preset:'desktop',url:'',mode:'live',settings:readSettings(storage,defaultCaptureEndpoint),controller:null,blob:null,objectUrl:null,request:0};
 installIcons();
 const preview=new Preview($('stage'),$('surface'),$('frame'),$('snapshot'),(scale,fitted)=>{
   $('scale').textContent=Math.round(scale*100)+'%';
