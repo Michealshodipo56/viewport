@@ -10,3 +10,5 @@ test('accepts UHD 4K',()=>assert.deepEqual(parseCapture({...valid,width:3840,hei
 test('rejects missing, null and string dimensions',()=>{for(const v of [null,{}, {...valid,width:'1920'}, {...valid,height:null}])assert.throws(()=>parseCapture(v));});
 
 test('rejects URL larger than input budget',()=>assert.throws(()=>parseCapture({...valid,url:'https://example.com/'+ 'x'.repeat(2048)})));
+
+test('reads bounded JSON from chunks',async()=>{const {readJson}=await import('../lib/input.mjs');const {Readable}=await import('node:stream');assert.deepEqual(await readJson(Readable.from([Buffer.from('{"a":'),Buffer.from('1}')])),{a:1});await assert.rejects(readJson(Readable.from([Buffer.from('{')])));});
