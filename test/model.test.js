@@ -25,3 +25,5 @@ test('rejects CGNAT boundary addresses',()=>{for(const url of ['http://100.64.0.
 test('preserves hash routing and encoded query',()=>assert.equal(normalizeUrl('https://example.com/?q=a%20b#section'),'https://example.com/?q=a%20b#section'));
 
 test('null storage and malformed settings fall back safely',()=>{assert.deepEqual(readSettings(null),{theme:'dark',endpoint:''});assert.deepEqual(readSettings({getItem:()=>JSON.stringify({theme:'blue',endpoint:9})}),{theme:'dark',endpoint:''});});
+
+test('fits desktop viewport on narrow screen',()=>assert.equal(fitScale(328,400,1920,1080),328/1920));
