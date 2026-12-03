@@ -15,3 +15,5 @@ test('rejects non-IPv4 resolver answers',async()=>assert.rejects(resolvePublic('
 test('does not resolve a public IPv4 literal',async()=>assert.equal(await resolvePublic('8.8.8.8',async()=>{throw Error('unexpected DNS');}),'8.8.8.8'));
 
 test('allows standard ports and rejects cross-protocol ports',()=>{assert.equal(targetUrl('https://example.com:443/a').href,'https://example.com/a');assert.equal(targetUrl('http://example.com:80').href,'http://example.com/');assert.throws(()=>targetUrl('https://example.com:80'));assert.throws(()=>targetUrl('http://example.com:443'));});
+
+test('rejects internal hostname with trailing DNS root dot',()=>{for(const url of ['https://private.local.','https://host.internal.','https://foo.localhost.'])assert.throws(()=>targetUrl(url));});
