@@ -4,3 +4,5 @@ import {parseCapture} from '../lib/input.mjs';
 const valid={url:'https://example.com',width:1920,height:1080,fullPage:false};
 test('accept desktop screenshot',()=>assert.deepEqual(parseCapture(valid),{url:'https://example.com/',width:1920,height:1080}));
 for(const patch of [{width:239},{height:4097},{width:1.5},{width:4096,height:4096},{fullPage:true},{url:'http://127.0.0.1'}])test('reject '+JSON.stringify(patch),()=>assert.throws(()=>parseCapture({...valid,...patch})));
+
+test('accepts UHD 4K',()=>assert.deepEqual(parseCapture({...valid,width:3840,height:2160}),{url:'https://example.com/',width:3840,height:2160}));
