@@ -36,6 +36,8 @@ try{
  await page.getByRole('button',{name:'Preview',exact:true}).click();
  await page.waitForFunction(()=>document.getElementById('status').textContent.includes('Configure a trusted capture endpoint'));
  assert.deepEqual(errors,[]);
+ await page.emulateMedia({reducedMotion:'reduce'});
+ assert.ok(await page.locator('#surface').evaluate(el=>parseFloat(getComputedStyle(el).transitionDuration)<.01));
  await page.screenshot({path:'viewport-mobile.png'});
  console.log('Mobile smoke test passed.');
 }finally{await browser?.close();child.kill();}
