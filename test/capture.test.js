@@ -15,3 +15,5 @@ test('capture sends JSON and returns PNG',async(t)=>{
 });
 test('non-PNG response rejects',async(t)=>{t.mock.method(globalThis,'fetch',async()=>new Response('no'));await assert.rejects(capture('https://example.com',{}),/PNG/);});
 test('HTTP error is explicit',async(t)=>{t.mock.method(globalThis,'fetch',async()=>new Response('',{status:429}));await assert.rejects(capture('https://example.com',{}),/429/);});
+
+test('empty PNG body rejects',async(t)=>{t.mock.method(globalThis,'fetch',async()=>new Response('',{headers:{'Content-Type':'image/png'}}));await assert.rejects(capture('https://example.com',{}),/empty image/);});
