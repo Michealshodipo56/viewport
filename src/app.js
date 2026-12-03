@@ -3,7 +3,8 @@ import {icon,installIcons} from './icons.js';
 import {Preview} from './preview.js';
 import {capture,validateEndpoint,download} from './capture.js';
 const $=id=>document.getElementById(id);
-const state={width:1920,height:1080,preset:'desktop',url:'',mode:'live',settings:readSettings(localStorage),controller:null,blob:null,objectUrl:null,request:0};
+let storage;try{storage=window.localStorage;}catch{storage=null;}
+const state={width:1920,height:1080,preset:'desktop',url:'',mode:'live',settings:readSettings(storage),controller:null,blob:null,objectUrl:null,request:0};
 installIcons();
 const preview=new Preview($('stage'),$('surface'),$('frame'),$('snapshot'),(scale,fitted)=>{
   $('scale').textContent=Math.round(scale*100)+'%';
@@ -98,7 +99,7 @@ $('settings-form').addEventListener('submit',e=>{
   e.preventDefault();
   try{
     state.settings={theme:$('theme').value,endpoint:validateEndpoint($('endpoint').value)};
-    saveSettings(localStorage,state.settings);setTheme(state.settings.theme);dialog.close();
+    saveSettings(storage,state.settings);setTheme(state.settings.theme);dialog.close();
     if(state.mode==='capture'&&state.url)render();
   }catch(error){$('settings-error').textContent=error.message;}
 });
