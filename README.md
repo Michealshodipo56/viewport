@@ -6,7 +6,7 @@ A mobile-first, single-page responsive website preview workspace. Paste a public
 
 Requires Node.js 22+. Run `npm test` for the unit tests, then `npm start` and open http://localhost:4173.
 
-The static frontend can also be hosted directly on Vercel (no framework or build step).
+Run `npm run build` to generate `dist/`, containing only the static frontend. The Vercel configuration uses this output. GitHub Actions runs unit tests and a mobile Chromium smoke test.
 
 ## Preview modes
 
