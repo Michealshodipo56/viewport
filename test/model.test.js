@@ -27,3 +27,5 @@ test('preserves hash routing and encoded query',()=>assert.equal(normalizeUrl('h
 test('null storage and malformed settings fall back safely',()=>{assert.deepEqual(readSettings(null),{theme:'dark',endpoint:''});assert.deepEqual(readSettings({getItem:()=>JSON.stringify({theme:'blue',endpoint:9})}),{theme:'dark',endpoint:''});});
 
 test('fits desktop viewport on narrow screen',()=>assert.equal(fitScale(328,400,1920,1080),328/1920));
+
+test('rotating twice restores custom dimensions',()=>{const d=rotate(800,600);assert.deepEqual(rotate(d.width,d.height),{width:800,height:600});});
