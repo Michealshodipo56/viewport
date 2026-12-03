@@ -60,9 +60,10 @@ async function render(){
   const current=state.request;
   state.controller=new AbortController();
   status('Capturing '+state.width+' × '+state.height+'…');
-  const timer=setTimeout(()=>state.controller?.abort(),30000);
+  const controller=state.controller;
+  const timer=setTimeout(()=>controller.abort(),40000);
   try{
-    const blob=await capture(state.settings.endpoint,{url:state.url,width:state.width,height:state.height,fullPage:false},state.controller.signal);
+    const blob=await capture(state.settings.endpoint,{url:state.url,width:state.width,height:state.height,fullPage:false},controller.signal);
     if(current!==state.request)return;
     state.blob=blob;state.objectUrl=URL.createObjectURL(blob);
     preview.snapshot(state.objectUrl);$('save').disabled=false;
