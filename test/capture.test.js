@@ -21,3 +21,5 @@ test('empty PNG body rejects',async(t)=>{t.mock.method(globalThis,'fetch',async(
 test('oversized image body rejects',async(t)=>{t.mock.method(globalThis,'fetch',async()=>new Response(new Uint8Array(24*1024*1024+1),{headers:{'Content-Type':'image/png'}}));await assert.rejects(capture('https://example.com',{}),/too large/);});
 
 test('forwards cancellation and disallows endpoint redirects',async(t)=>{const controller=new AbortController();t.mock.method(globalThis,'fetch',async(_url,options)=>{assert.equal(options.signal,controller.signal);assert.equal(options.redirect,'error');throw new DOMException('aborted','AbortError');});await assert.rejects(capture('https://example.com',{},controller.signal),{name:'AbortError'});});
+
+test('accepts case-insensitive PNG content type',async(t)=>{t.mock.method(globalThis,'fetch',async()=>new Response(new Uint8Array([1]),{headers:{'Content-Type':'IMAGE/PNG; charset=binary'}}));assert.equal((await capture('https://example.com',{})).size,1);});
