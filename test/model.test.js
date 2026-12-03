@@ -15,3 +15,5 @@ test('settings tolerate broken and blocked storage',()=>{assert.deepEqual(readSe
 test('settings roundtrip',()=>{let value;const storage={setItem(k,v){value=v;},getItem(){return value;}};saveSettings(storage,{theme:'light',endpoint:'https://example.com/capture'});assert.deepEqual(readSettings(storage),{theme:'light',endpoint:'https://example.com/capture'});});
 
 test('normalizes a bare hostname with port',()=>assert.equal(normalizeUrl('example.com:443/a'),'https://example.com/a'));
+
+test('rejects local DNS suffixes',()=>{for(const url of ['http://foo.local','http://foo.internal','http://foo.localhost','http://foo.local.'])assert.throws(()=>normalizeUrl(url));});
