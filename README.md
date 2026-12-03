@@ -10,7 +10,7 @@ The static frontend can also be hosted directly on Vercel (no framework or build
 
 ## Preview modes
 
-- Live: a scaled, sandboxed iframe at the chosen CSS viewport size. Websites that prohibit embedding may not appear. A phone browser still uses its own browser engine and user agent.
-- Capture: an optional remote screenshot endpoint, configured under Settings. The interface expects a POST with JSON `{url,width,height,fullPage}` and a successful PNG response. Capture is a snapshot, not live interaction. Only use a trusted endpoint that restricts outbound network access. No remote service is bundled or deployed in this initial version.
+- Live: a scaled, sandboxed iframe at the chosen CSS viewport size. Websites that prohibit embedding may not appear. A phone browser still uses its own browser engine and user agent. The frame is sandboxed without same-origin access, so some embedded applications may be restricted. Capture uses a desktop Chromium context instead.
+- Capture: an optional remote screenshot endpoint, configured under Settings. The interface expects a POST with JSON `{url,width,height,fullPage}` and a successful PNG response. Capture is a snapshot, not live interaction. Only use a trusted endpoint that restricts outbound network access. A standalone Chromium renderer is included in `renderer/`. It is not deployed by the repository; see [renderer setup](renderer/README.md).
 
 The browser never attempts to bypass a target website's frame restrictions. Do not use this tool for private or authenticated pages. Settings are stored locally on the device.
