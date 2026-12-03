@@ -13,7 +13,7 @@ createServer(async(req,res)=>{
     const file=resolve(root,relative);
     if(!file.startsWith(resolve(root)+sep))throw new Error();
     const data=await readFile(file);
-    res.writeHead(200,{'Content-Type':types[extname(file)]||'application/octet-stream','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cache-Control':'no-store'});
+    res.writeHead(200,{'Content-Type':types[extname(file)]||'application/octet-stream','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cache-Control':'no-store','X-Frame-Options':'DENY','Permissions-Policy':'camera=(), microphone=(), geolocation=()'});
     res.end(data);
   }catch{res.writeHead(404);res.end('Not found');}
 }).listen(Number(process.env.PORT)||4173,'127.0.0.1',()=>console.log('Viewport running on localhost:'+ (process.env.PORT||4173)));
