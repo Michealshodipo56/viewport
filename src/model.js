@@ -26,7 +26,8 @@ export function normalizeUrl(value) {
   if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password) {
     throw new Error('Use an HTTP or HTTPS URL without credentials.');
   }
-  if (!parsed.hostname.includes('.') || /^(localhost|127\.|0\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(parsed.hostname)) {
+  const host=parsed.hostname.toLowerCase().replace(/\.$/,'');
+  if (!host.includes('.') || host.endsWith('.local') || host.endsWith('.internal') || host.endsWith('.localhost') || /^(localhost|127\.|0\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[789]\d|1[01]\d|12[0-7])\.)/i.test(host)) {
     throw new Error('Use a publicly accessible website.');
   }
   return parsed.href;
