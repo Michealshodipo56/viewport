@@ -29,7 +29,7 @@ try{
  await page.getByRole('button',{name:'Capture',exact:true}).click();
  await page.getByRole('textbox',{name:'Website URL'}).fill('https://example.com');
  await page.getByRole('button',{name:'Preview',exact:true}).click();
- await page.getByRole('status').getByText(/Configure a trusted capture endpoint/).waitFor();
+ await page.waitForFunction(()=>document.getElementById('status').textContent.includes('Configure a trusted capture endpoint'));
  assert.deepEqual(errors,[]);
  await page.screenshot({path:'viewport-mobile.png'});
  console.log('Mobile smoke test passed.');
