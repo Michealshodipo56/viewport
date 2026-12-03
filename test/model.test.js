@@ -21,3 +21,5 @@ test('rejects local DNS suffixes',()=>{for(const url of ['http://foo.local','htt
 test('rejects numeric loopback representations',()=>{for(const url of ['http://2130706433','http://0x7f000001','http://127.1','http://[::1]'])assert.throws(()=>normalizeUrl(url));});
 
 test('rejects CGNAT boundary addresses',()=>{for(const url of ['http://100.64.0.1','http://100.127.255.254'])assert.throws(()=>normalizeUrl(url));assert.equal(normalizeUrl('https://100.128.0.1'),'https://100.128.0.1/');});
+
+test('preserves hash routing and encoded query',()=>assert.equal(normalizeUrl('https://example.com/?q=a%20b#section'),'https://example.com/?q=a%20b#section'));
