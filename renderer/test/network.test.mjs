@@ -7,3 +7,5 @@ test('rejects private and malformed URLs',()=>{for(const s of ['http://localhost
 test('pins resolver result and rejects mixed answers',async()=>{assert.equal(await resolvePublic('example.com',async()=>[{address:'8.8.8.8'}]),'8.8.8.8');await assert.rejects(resolvePublic('example.com',async()=>[{address:'8.8.8.8'},{address:'127.0.0.1'}]));});
 
 test('blocks documentation, benchmarking and reserved ranges',()=>{for(const ip of ['192.0.0.9','192.0.2.255','198.19.255.255','198.51.100.2','203.0.113.4','240.0.0.1'])assert.equal(publicIPv4(ip),false);});
+
+test('rejects empty resolver results',async()=>assert.rejects(resolvePublic('example.com',async()=>[])));
