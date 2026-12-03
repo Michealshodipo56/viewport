@@ -9,3 +9,5 @@ test('pins resolver result and rejects mixed answers',async()=>{assert.equal(awa
 test('blocks documentation, benchmarking and reserved ranges',()=>{for(const ip of ['192.0.0.9','192.0.2.255','198.19.255.255','198.51.100.2','203.0.113.4','240.0.0.1'])assert.equal(publicIPv4(ip),false);});
 
 test('rejects empty resolver results',async()=>assert.rejects(resolvePublic('example.com',async()=>[])));
+
+test('rejects non-IPv4 resolver answers',async()=>assert.rejects(resolvePublic('example.com',async()=>[{address:'2001:4860:4860::8888'}])));
