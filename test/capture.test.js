@@ -17,3 +17,5 @@ test('non-PNG response rejects',async(t)=>{t.mock.method(globalThis,'fetch',asyn
 test('HTTP error is explicit',async(t)=>{t.mock.method(globalThis,'fetch',async()=>new Response('',{status:429}));await assert.rejects(capture('https://example.com',{}),/429/);});
 
 test('empty PNG body rejects',async(t)=>{t.mock.method(globalThis,'fetch',async()=>new Response('',{headers:{'Content-Type':'image/png'}}));await assert.rejects(capture('https://example.com',{}),/empty image/);});
+
+test('oversized image body rejects',async(t)=>{t.mock.method(globalThis,'fetch',async()=>new Response(new Uint8Array(24*1024*1024+1),{headers:{'Content-Type':'image/png'}}));await assert.rejects(capture('https://example.com',{}),/too large/);});
