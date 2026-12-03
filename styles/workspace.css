@@ -3,3 +3,5 @@
 .surface{container-type:inline-size}.empty h1{font-size:clamp(12px,8cqw,52px)}.empty p{font-size:clamp(8px,3cqw,14px)}.empty .eyebrow{font-size:clamp(7px,2cqw,9px)}.empty-art{flex-shrink:0}@container(max-width:240px){.empty-art{display:none}.empty h1{margin:3px 0}.empty .eyebrow{display:none}}
 
 .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}.stage.overflowing{display:block}.stage.overflowing .surface{margin:0;max-width:none;max-height:none}
+
+.dimensions input[aria-invalid=true]{border-color:var(--error);box-shadow:0 0 0 1px var(--error)}
