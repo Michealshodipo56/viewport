@@ -18,6 +18,11 @@ try{
  assert.equal(await page.locator('#frame').evaluate(el=>parseInt(el.style.width)),390);
  await page.getByRole('button',{name:'Rotate',exact:true}).click();
  assert.equal(await page.locator('#frame').evaluate(el=>parseInt(el.style.width)),844);
+ await page.locator('#width').fill('100');await page.locator('#width').blur();
+ assert.equal(await page.locator('#width').getAttribute('aria-invalid'),'true');
+ await page.getByRole('button',{name:'Desktop',exact:true}).click();
+ assert.equal(await page.locator('#width').getAttribute('aria-invalid'),null);
+ assert.equal(await page.locator('#frame').evaluate(el=>parseInt(el.style.width)),1920);
  await page.getByRole('button',{name:'Zoom in'}).click();
  await page.getByRole('button',{name:'Fit preview'}).click();
  assert.equal(await page.locator('body').evaluate(el=>el.scrollWidth<=window.innerWidth),true);
