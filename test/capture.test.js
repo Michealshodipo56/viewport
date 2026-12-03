@@ -25,3 +25,5 @@ test('forwards cancellation and disallows endpoint redirects',async(t)=>{const c
 test('accepts case-insensitive PNG content type',async(t)=>{t.mock.method(globalThis,'fetch',async()=>new Response(new Uint8Array([1]),{headers:{'Content-Type':'IMAGE/PNG; charset=binary'}}));assert.equal((await capture('https://example.com',{})).size,1);});
 
 test('reports service unavailable',async(t)=>{t.mock.method(globalThis,'fetch',async()=>new Response('',{status:502}));await assert.rejects(capture('https://example.com',{}),/502/);});
+
+test('rejects declared oversized capture before buffering',async(t)=>{t.mock.method(globalThis,'fetch',async()=>new Response(new Uint8Array([1]),{headers:{'Content-Type':'image/png','Content-Length':String(24*1024*1024+1)}}));await assert.rejects(capture('https://example.com',{}),/too large/);});
