@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {normalizeUrl,dimension,presets,fitScale,zoomScale,rotate,readSettings,saveSettings} from '../src/model.js';
+test('normalizes a domain and preserves path and query',()=>assert.equal(normalizeUrl(' example.com/a?q=1 '),'https://example.com/a?q=1'));
+test('supports explicit HTTPS and HTTP',()=>{assert.equal(normalizeUrl('http://example.com'),'http://example.com/');assert.equal(normalizeUrl('https://example.com'),'https://example.com/');});
+for(const url of ['','javascript:alert(1)','file:///etc/passwd','https://user:pass@example.com','http://localhost','http://127.0.0.1','http://10.0.0.1','http://192.168.0.2','http://172.16.0.1','http://169.254.169.254']){
+  test('rejects unsafe or invalid input '+url,()=>assert.throws(()=>normalizeUrl(url)));
+}
+test('preset IDs are unique and dimensions supported',()=>{assert.equal(new Set(presets.map(p=>p.id)).size,presets.length);for(const p of presets){assert.equal(dimension(p.width),p.width);assert.equal(dimension(p.height),p.height);}});
+for(const n of ['',239,4097,1.5,'abc',Infinity])test('rejects invalid dimension '+n,()=>assert.throws(()=>dimension(n)));
+test('accepts bounds',()=>{assert.equal(dimension('240'),240);assert.equal(dimension('4096'),4096);});
+test('fit constrains both axes and never upscales',()=>{assert.equal(fitScale(960,540,1920,1080),.5);assert.equal(fitScale(500,100,100,200),.5);assert.equal(fitScale(1000,1000,500,500),1);});
+test('zoom clamps and rotate swaps',()=>{assert.equal(zoomScale(3),2);assert.equal(zoomScale(0),.05);assert.deepEqual(rotate(1920,1080),{width:1080,height:1920});});
+test('settings tolerate broken and blocked storage',()=>{assert.deepEqual(readSettings({getItem:()=>'{'}),{theme:'dark',endpoint:''});assert.doesNotThrow(()=>saveSettings({setItem(){throw Error();}},{}));});
+test('settings roundtrip',()=>{let value;const storage={setItem(k,v){value=v;},getItem(){return value;}};saveSettings(storage,{theme:'light',endpoint:'https://example.com/capture'});assert.deepEqual(readSettings(storage),{theme:'light',endpoint:'https://example.com/capture'});});
