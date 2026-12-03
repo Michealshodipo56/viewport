@@ -11,6 +11,8 @@ export async function capture(endpoint, request, signal) {
   const response=await fetch(validateEndpoint(endpoint),{method:'POST',headers:{'Content-Type':'application/json','Accept':'image/png'},body:JSON.stringify(request),signal,credentials:'omit',redirect:'error'});
   if (!response.ok) throw new Error('Capture failed (HTTP '+response.status+').');
   if (!(response.headers.get('Content-Type')||'').toLowerCase().startsWith('image/png')) throw new Error('The capture endpoint did not return a PNG.');
+  const length=Number(response.headers.get('Content-Length'));
+  if (length>24*1024*1024) throw new Error('Screenshot is too large.');
   const blob=await response.blob();
   if (!blob.size) throw new Error('The capture endpoint returned an empty image.');
   if (blob.size>24*1024*1024) throw new Error('Screenshot is too large.');
