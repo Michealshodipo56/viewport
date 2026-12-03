@@ -12,6 +12,7 @@ export async function capture(endpoint, request, signal) {
   if (!response.ok) throw new Error('Capture failed (HTTP '+response.status+').');
   if (!(response.headers.get('Content-Type')||'').toLowerCase().startsWith('image/png')) throw new Error('The capture endpoint did not return a PNG.');
   const blob=await response.blob();
+  if (!blob.size) throw new Error('The capture endpoint returned an empty image.');
   if (blob.size>24*1024*1024) throw new Error('Screenshot is too large.');
   return blob;
 }
