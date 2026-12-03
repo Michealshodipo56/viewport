@@ -8,3 +8,5 @@ for(const patch of [{width:239},{height:4097},{width:1.5},{width:4096,height:409
 test('accepts UHD 4K',()=>assert.deepEqual(parseCapture({...valid,width:3840,height:2160}),{url:'https://example.com/',width:3840,height:2160}));
 
 test('rejects missing, null and string dimensions',()=>{for(const v of [null,{}, {...valid,width:'1920'}, {...valid,height:null}])assert.throws(()=>parseCapture(v));});
+
+test('rejects URL larger than input budget',()=>assert.throws(()=>parseCapture({...valid,url:'https://example.com/'+ 'x'.repeat(2048)})));
