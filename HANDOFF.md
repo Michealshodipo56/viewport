@@ -33,3 +33,7 @@ Read docs/design.md and docs/manual-test.md for the existing design and acceptan
 ## Screenshot feature upgrade
 
 Deploy the latest renderer before enabling capture in production. Verify `fullPage: true` returns the entire finite page at the chosen viewport width, respects 16,000 px height / 24 megapixel and response limits, and displays without distortion. Test visible-screen capture, full-page capture, local selected-area PNG export (including touch scrolling/drawing), oversized-page failure, lazy-loaded content and downloaded pixel dimensions. A static capture starts a new remote browser session; it does not inherit scroll position or logged-in state from Live mode.
+
+## Latest screenshot blocker and requested default
+
+The user requested 1363 × 936 as the default desktop viewport; Full HD remains available separately. The screenshot UI and test suite exist, but the Vercel project had no environment variables configured when inspected. The production capture service must be securely deployed and its HTTPS URL set in VIEWPORT_CAPTURE_ENDPOINT, then the frontend redeployed and tested against the actual endpoint. Do not treat mocked capture tests as production verification. The camera button starts capture from Live mode; once a PNG exists it downloads it.
