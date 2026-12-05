@@ -27,3 +27,7 @@ Set `VIEWPORT_CAPTURE_ENDPOINT` in the Vercel project's Production environment t
 | The site looks different on a phone | Live mode changes the CSS viewport, not the device's browser engine or user agent. Use Capture mode for a desktop Chromium snapshot. |
 | Capture is unavailable | Check that a trusted renderer is configured and that its HTTPS endpoint ends in `/capture`. A successful `/health` response only confirms the renderer server is reachable. |
 | A capture shows incomplete content | Some pages load content asynchronously or depend on slow backend services. A snapshot may not represent a fully loaded page; verify the target directly before sharing it. |
+
+## Screenshot export
+
+Select **Capture**, choose **Visible screen** or **Entire page**, and submit a public URL. Use the camera button to download the original PNG, or **Select area** to scroll to a section, tap **Draw selection**, drag a region and download it. The crop editor also supports exact pixel coordinates. Captures are a fresh remote rendering of the URL, not a screenshot of the current cross-origin live frame or its private session. Full-page mode requires an updated renderer and is limited to 16,000 pixels in height and 24 megapixels; very long pages may need smaller dimensions or visible-screen capture.
