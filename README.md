@@ -18,3 +18,12 @@ The browser never attempts to bypass a target website's frame restrictions. Do n
 ## Production capture configuration
 
 Set `VIEWPORT_CAPTURE_ENDPOINT` in the Vercel project's Production environment to the public HTTPS `/capture` endpoint and redeploy the frontend. This is a public URL, not a secret. It becomes the default for all visitors, while a non-empty local Settings override takes precedence. Do not place tokens or credentials in this variable. The renderer must permit the exact production frontend origin and enforce isolation and abuse controls before being exposed.
+
+## Troubleshooting previews
+
+| Symptom | What to check |
+| --- | --- |
+| Live preview is blank or refused | The target may prohibit iframe embedding. Open it in a separate tab or use Capture mode with a trusted renderer. |
+| The site looks different on a phone | Live mode changes the CSS viewport, not the device's browser engine or user agent. Use Capture mode for a desktop Chromium snapshot. |
+| Capture is unavailable | Check that a trusted renderer is configured and that its HTTPS endpoint ends in `/capture`. A successful `/health` response only confirms the renderer server is reachable. |
+| A capture shows incomplete content | Some pages load content asynchronously or depend on slow backend services. A snapshot may not represent a fully loaded page; verify the target directly before sharing it. |
