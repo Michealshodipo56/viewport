@@ -29,3 +29,7 @@ Finish the existing single-page responsive website preview tool. The main user w
 7. Push verified fixes, confirm production deployment and CI status, and provide the final URL and remaining limitations. Do not add accounts, pricing, a marketing page or other unrelated scope.
 
 Read docs/design.md and docs/manual-test.md for the existing design and acceptance criteria. Never ask the user to paste SSH keys, cloud credentials or API secrets into chat; use their authorized environment.
+
+## Screenshot feature upgrade
+
+Deploy the latest renderer before enabling capture in production. Verify `fullPage: true` returns the entire finite page at the chosen viewport width, respects 16,000 px height / 24 megapixel and response limits, and displays without distortion. Test visible-screen capture, full-page capture, local selected-area PNG export (including touch scrolling/drawing), oversized-page failure, lazy-loaded content and downloaded pixel dimensions. A static capture starts a new remote browser session; it does not inherit scroll position or logged-in state from Live mode.
