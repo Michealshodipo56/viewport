@@ -1,5 +1,6 @@
 export const presets = Object.freeze([
-  { id: 'desktop', label: 'Desktop', width: 1920, height: 1080, icon: 'monitor' },
+  { id: 'desktop', label: 'Desktop', width: 1363, height: 936, icon: 'monitor' },
+  { id: 'full-hd', label: 'Full HD', width: 1920, height: 1080, icon: 'monitor' },
   { id: 'wide', label: '4K', width: 3840, height: 2160, icon: 'monitor' },
   { id: 'compact', label: 'Desktop 1440', width: 1440, height: 900, icon: 'monitor' },
   { id: 'laptop', label: 'Laptop', width: 1366, height: 768, icon: 'laptop' },
@@ -7,6 +8,7 @@ export const presets = Object.freeze([
   { id: 'mobile', label: 'Phone', width: 390, height: 844, icon: 'phone' },
   { id: 'small', label: 'Small phone', width: 360, height: 800, icon: 'phone' }
 ]);
+export const DEFAULT_VIEWPORT = Object.freeze({width:presets[0].width,height:presets[0].height});
 export const MIN_SIZE = 240;
 export const MAX_SIZE = 4096;
 export function dimension(value) {
