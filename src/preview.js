@@ -1,7 +1,7 @@
-import { fitScale, zoomScale } from './model.js';
+import { fitScale, zoomScale, DEFAULT_VIEWPORT } from './model.js';
 export class Preview {
   constructor(stage, surface, frame, image, onScale) {
-    Object.assign(this, { stage, surface, frame, image, onScale, width: 1920, height:1080, zoom: null, imageSize:null });
+    Object.assign(this, { stage, surface, frame, image, onScale, ...DEFAULT_VIEWPORT, zoom: null, imageSize:null });
     this.observer = new ResizeObserver(() => this.layout());
     this.observer.observe(stage);
   }
