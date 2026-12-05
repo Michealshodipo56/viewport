@@ -23,7 +23,7 @@ In Viewport Settings, enter the HTTPS endpoint ending in /capture and select Cap
 
 ## Contract
 
-POST /capture, Content-Type application/json: `{"url":"https://example.com","width":1920,"height":1080,"fullPage":false}`. Returns image/png or an HTTP error. GET /health checks the server only. Supports public IPv4 destinations on standard web ports and viewport captures up to nine million pixels. Some sites may block headless browsers, need IPv6, or require login; these are unsupported.
+POST /capture, Content-Type application/json: `{"url":"https://example.com","width":1920,"height":1080,"fullPage":false}`. Returns image/png or an HTTP error. GET /health checks the server only. Supports public IPv4 destinations on standard web ports and viewport captures up to nine million pixels. Set fullPage to true for a top-to-bottom screenshot at the selected width, with a 16,000-pixel height and 24-megapixel limit. Oversized pages fail rather than being silently truncated. The renderer makes a bounded scroll pass to trigger common lazy-loaded sections; infinite feeds and delayed content are not guaranteed. Region selection is performed locally on the captured PNG. Some sites may block headless browsers, need IPv6, or require login; these are unsupported.
 
 ## Verification
 
