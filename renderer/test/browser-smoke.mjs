@@ -38,6 +38,31 @@ try{
  await page.getByRole('textbox',{name:'Website URL'}).fill('https://example.com');
  await page.getByRole('button',{name:'Preview',exact:true}).click();
  await page.waitForFunction(()=>document.getElementById('status').textContent.includes('Configure a trusted capture endpoint'));
+ // Mock only the remote API; exercise the real frontend capture and crop flow.
+ const png=await page.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=1920;canvas.height=2400;const ctx=canvas.getContext('2d');ctx.fillStyle='#abc';ctx.fillRect(0,0,1920,2400);return canvas.toDataURL('image/png').split(',')[1];});
+ await page.route('https://renderer.example.com/capture',async route=>{
+  const headers={'access-control-allow-origin':'*','access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'content-type'};
+  if(route.request().method()==='OPTIONS'){await route.fulfill({status:204,headers});return;}
+  const data=route.request().postDataJSON();assert.equal(data.fullPage,true);assert.equal(data.width,1920);
+  await route.fulfill({status:200,headers,contentType:'image/png',body:Buffer.from(png,'base64')});
+ });
+ await page.getByLabel('Capture area',{exact:true}).selectOption('full');
+ await page.getByRole('button',{name:'Settings',exact:true}).click();
+ await page.locator('#endpoint').fill('https://renderer.example.com/capture');
+ await page.getByRole('button',{name:'Save settings'}).click();
+ await page.waitForFunction(()=>document.getElementById('status').textContent.includes('Entire page ready'));
+ assert.equal(await page.locator('#snapshot').evaluate(el=>el.naturalHeight),2400);
+ await page.getByRole('button',{name:'Select area',exact:true}).click();
+ await page.locator('#crop-x').fill('100');await page.locator('#crop-y').fill('200');await page.locator('#crop-width').fill('800');await page.locator('#crop-height').fill('600');
+ // Changes clamp against the original dimensions; explicitly set desired coordinates again.
+ await page.locator('#crop-width').fill('800');await page.locator('#crop-height').fill('600');
+ const downloadPromise=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Download selected area'}).click();
+ const exported=await downloadPromise;
+ assert.match(exported.suggestedFilename(),/-area-800x600\.png$/);
+ const stream=await exported.createReadStream();const chunks=[];for await(const chunk of stream)chunks.push(chunk);const bytes=Buffer.concat(chunks);
+ assert.equal(bytes.readUInt32BE(16),800);assert.equal(bytes.readUInt32BE(20),600);
+ await page.getByRole('button',{name:'Close crop'}).click();
  assert.deepEqual(errors,[]);
  await page.emulateMedia({reducedMotion:'reduce'});
  assert.ok(await page.locator('#surface').evaluate(el=>parseFloat(getComputedStyle(el).transitionDuration)<.01));
