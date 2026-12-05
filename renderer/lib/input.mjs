@@ -4,8 +4,8 @@ export function parseCapture(input){
  const url=targetUrl(input.url).href;
  const {width,height}=input;
  if(!Number.isInteger(width)||!Number.isInteger(height)||width<240||height<240||width>4096||height>4096||width*height>9_000_000)throw new Error('Invalid viewport dimensions.');
- if(input.fullPage===true)throw new Error('Full-page capture is not supported.');
- return {url,width,height};
+ if(input.fullPage!==undefined&&typeof input.fullPage!=='boolean')throw new Error('Invalid full-page flag.');
+ return {url,width,height,fullPage:input.fullPage===true};
 }
 export async function readJson(req,max=4096){
  let size=0;const chunks=[];
