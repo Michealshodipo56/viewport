@@ -33,3 +33,5 @@ test('rotating twice restores custom dimensions',()=>{const d=rotate(800,600);as
 test('fit remains finite for hidden or invalid stage dimensions',()=>{assert.equal(fitScale(0,0,1920,1080),.01);assert.equal(fitScale(NaN,300,1920,1080),.01);assert.equal(fitScale(300,300,0,1080),.01);});
 
 test('uses configured default capture endpoint unless a local override exists',()=>{const endpoint='https://renderer.example.com/capture';assert.equal(readSettings(null,endpoint).endpoint,endpoint);assert.equal(readSettings({getItem:()=>'{"endpoint":""}'},endpoint).endpoint,endpoint);assert.equal(readSettings({getItem:()=>'{"endpoint":"https://other.example.com/capture"}'},endpoint).endpoint,'https://other.example.com/capture');});
+
+test('desktop default is 1363 by 936 and Full HD remains selectable',async()=>{const {DEFAULT_VIEWPORT,presets}=await import('../src/model.js');assert.deepEqual(DEFAULT_VIEWPORT,{width:1363,height:936});assert.ok(presets.some(p=>p.width===1920&&p.height===1080));});
