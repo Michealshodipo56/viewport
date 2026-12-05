@@ -1,12 +1,14 @@
 import {presets,dimension,normalizeUrl,rotate,readSettings,saveSettings} from './model.js';
 import {icon,installIcons} from './icons.js';
 import {Preview} from './preview.js';
+import {installCropDialog} from './crop-dialog.js';
 import {defaultCaptureEndpoint} from './config.js';
 import {capture,validateEndpoint,download} from './capture.js';
 const $=id=>document.getElementById(id);
 let storage;try{storage=window.localStorage;}catch{storage=null;}
-const state={width:1920,height:1080,preset:'desktop',url:'',mode:'live',settings:readSettings(storage,defaultCaptureEndpoint),controller:null,blob:null,objectUrl:null,request:0};
+const state={width:1920,height:1080,preset:'desktop',url:'',mode:'live',settings:readSettings(storage,defaultCaptureEndpoint),controller:null,blob:null,objectUrl:null,request:0,fullPage:false,imageSize:null};
 installIcons();
+const cropDialog=installCropDialog();
 const preview=new Preview($('stage'),$('surface'),$('frame'),$('snapshot'),(scale,fitted)=>{
   $('scale').textContent=Math.round(scale*100)+'%';
   $('fit').setAttribute('aria-pressed',String(fitted));
@@ -43,17 +45,20 @@ $('rotate').addEventListener('click',()=>{const d=rotate(state.width,state.heigh
 $('zoom-in').addEventListener('click',()=>preview.adjust(1.25));
 $('zoom-out').addEventListener('click',()=>preview.adjust(.8));
 $('fit').addEventListener('click',()=>preview.fit());
-function release(){if(state.objectUrl)URL.revokeObjectURL(state.objectUrl);state.objectUrl=null;state.blob=null;$('save').disabled=true;}
+function release(){cropDialog.close();state.imageSize=null;$('crop').disabled=true;if(state.objectUrl)URL.revokeObjectURL(state.objectUrl);state.objectUrl=null;state.blob=null;$('save').disabled=true;}
 function cancel(){state.controller?.abort();state.controller=null;state.request++;}
 function idle(){preview.clear();$('empty').hidden=false;}
 function switchMode(mode){
   state.mode=mode;
+  $('capture-tools').hidden=mode!=='capture';
   $('live-mode').setAttribute('aria-pressed',String(mode==='live'));
   $('capture-mode').setAttribute('aria-pressed',String(mode==='capture'));
   if(state.url)render();else status(mode==='capture'?'Capture uses an optional remote screenshot endpoint.':'Ready to preview.');
 }
 $('live-mode').addEventListener('click',()=>switchMode('live'));
 $('capture-mode').addEventListener('click',()=>switchMode('capture'));
+$('capture-scope').addEventListener('change',()=>{state.fullPage=$('capture-scope').value==='full';if(state.url&&state.mode==='capture')render();});
+$('crop').addEventListener('click',async()=>{try{if(state.objectUrl)await cropDialog.open(state.objectUrl,'viewport-'+state.width+'x'+state.height);}catch(e){status(e.message,true);}});
 async function render(){
   cancel();release();
   if(!state.url){idle();return;}
@@ -67,15 +72,21 @@ async function render(){
   if(!state.settings.endpoint){idle();status('Configure a trusted capture endpoint in Settings to use Capture.',true);return;}
   const current=state.request;
   state.controller=new AbortController();
-  status('Capturing '+state.width+' × '+state.height+'…');
+  const fullPage=state.fullPage;
+  status('Capturing '+(fullPage?'entire page at ':'visible screen at ')+state.width+' × '+state.height+'…');
   const controller=state.controller;
   const timer=setTimeout(()=>controller.abort(),40000);
   try{
-    const blob=await capture(state.settings.endpoint,{url:state.url,width:state.width,height:state.height,fullPage:false},controller.signal);
+    const blob=await capture(state.settings.endpoint,{url:state.url,width:state.width,height:state.height,fullPage},controller.signal);
     if(current!==state.request)return;
-    state.blob=blob;state.objectUrl=URL.createObjectURL(blob);
-    preview.snapshot(state.objectUrl);$('save').disabled=false;
-    status('Screenshot ready. This is a static capture, not an interactive page.');
+    const src=URL.createObjectURL(blob);
+    const image=new Image();image.src=src;
+    try{await image.decode();}catch{URL.revokeObjectURL(src);throw new Error('Renderer returned an invalid image.');}
+    if(current!==state.request){URL.revokeObjectURL(src);return;}
+    if(image.naturalWidth!==state.width||image.naturalHeight<1||image.naturalHeight>16000||image.naturalWidth*image.naturalHeight>24_000_000||(!fullPage&&image.naturalHeight!==state.height)){URL.revokeObjectURL(src);throw new Error('Renderer returned unexpected screenshot dimensions.');}
+    state.blob=blob;state.objectUrl=src;state.imageSize={width:image.naturalWidth,height:image.naturalHeight};
+    preview.snapshot(src,image.naturalWidth,image.naturalHeight,fullPage);$('save').disabled=false;$('crop').disabled=false;
+    status((fullPage?'Entire page':'Visible screen')+' ready · '+image.naturalWidth+' × '+image.naturalHeight+' PNG. Download or select an area.');
   }catch(e){if(current!==state.request)return;idle();status(e.name==='AbortError'?'Capture timed out. Try again.':e.message,true);}
   finally{clearTimeout(timer);if(current===state.request)state.controller=null;}
 }
@@ -88,7 +99,7 @@ $('url-form').addEventListener('submit',e=>{
   }catch(e){status(e.message,true);}
 });
 $('refresh').addEventListener('click',render);
-$('save').addEventListener('click',()=>{if(state.blob)download(state.blob,'viewport-'+state.width+'x'+state.height+'.png');});
+$('save').addEventListener('click',()=>{if(state.blob)download(state.blob,'viewport-'+state.imageSize.width+'x'+state.imageSize.height+(state.fullPage?'-full':'')+'.png');});
 const canvas=document.querySelector('.canvas');
 $('fullscreen').addEventListener('click',async()=>{
   if(document.fullscreenElement){await document.exitFullscreen();return;}
