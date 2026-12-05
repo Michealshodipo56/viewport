@@ -1,4 +1,4 @@
-import {presets,dimension,normalizeUrl,rotate,readSettings,saveSettings} from './model.js';
+import {presets,DEFAULT_VIEWPORT,dimension,normalizeUrl,rotate,readSettings,saveSettings} from './model.js';
 import {icon,installIcons} from './icons.js';
 import {Preview} from './preview.js';
 import {installCropDialog} from './crop-dialog.js';
@@ -6,7 +6,7 @@ import {defaultCaptureEndpoint} from './config.js';
 import {capture,validateEndpoint,download} from './capture.js';
 const $=id=>document.getElementById(id);
 let storage;try{storage=window.localStorage;}catch{storage=null;}
-const state={width:1920,height:1080,preset:'desktop',url:'',mode:'live',settings:readSettings(storage,defaultCaptureEndpoint),controller:null,blob:null,objectUrl:null,request:0,fullPage:false,imageSize:null};
+const state={...DEFAULT_VIEWPORT,preset:'desktop',url:'',mode:'live',settings:readSettings(storage,defaultCaptureEndpoint),controller:null,blob:null,objectUrl:null,request:0,fullPage:false,imageSize:null};
 installIcons();
 const cropDialog=installCropDialog();
 const preview=new Preview($('stage'),$('surface'),$('frame'),$('snapshot'),(scale,fitted)=>{
