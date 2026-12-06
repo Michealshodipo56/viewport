@@ -1,6 +1,7 @@
 import {presets,DEFAULT_VIEWPORT,dimension,normalizeUrl,rotate,readSettings,saveSettings} from './model.js';
 import {icon,installIcons} from './icons.js';
 import {Preview} from './preview.js';
+import {captureLive,supportsLiveCapture} from './live-capture.js';
 import {installCropDialog} from './crop-dialog.js';
 import {defaultCaptureEndpoint} from './config.js';
 import {capture,validateEndpoint,download} from './capture.js';
@@ -45,13 +46,14 @@ $('rotate').addEventListener('click',()=>{const d=rotate(state.width,state.heigh
 $('zoom-in').addEventListener('click',()=>preview.adjust(1.25));
 $('zoom-out').addEventListener('click',()=>preview.adjust(.8));
 $('fit').addEventListener('click',()=>preview.fit());
-function cameraState(busy=false){const label=state.blob?'Download capture':'Take screenshot';$('save').disabled=busy||!state.url;$('save').title=label;$('save').setAttribute('aria-label',label);}
+function cameraState(busy=false){const label=state.mode==='capture'&&state.blob?'Download capture':'Take screenshot';$('save').disabled=busy||!state.url;$('save').title=label;$('save').setAttribute('aria-label',label);}
 function rendererNotice(){ $('renderer-notice').hidden=state.mode!=='capture'||Boolean(state.settings.endpoint); }
 function release(){cropDialog.close();state.imageSize=null;$('crop').disabled=true;if(state.objectUrl)URL.revokeObjectURL(state.objectUrl);state.objectUrl=null;state.blob=null;cameraState();}
 function cancel(){state.controller?.abort();state.controller=null;state.request++;}
 function idle(){preview.clear();$('empty').hidden=false;}
 function switchMode(mode){
   state.mode=mode;
+  $('live-capture-help').hidden=true;
   rendererNotice();
   $('capture-tools').hidden=mode!=='capture';
   $('live-mode').setAttribute('aria-pressed',String(mode==='live'));
@@ -99,11 +101,32 @@ $('url-form').addEventListener('submit',e=>{
   try{
     const url=normalizeUrl($('url').value);
     if(new URL(url).origin===location.origin)throw new Error('Choose a different website to preview.');
-    state.url=url;$('url').value=url;$('open-site').href=url;$('open-site').hidden=false;render();
+    $('live-capture-help').hidden=true;state.url=url;$('url').value=url;$('open-site').href=url;$('open-site').hidden=false;render();
   }catch(e){status(e.message,true);}
 });
 $('refresh').addEventListener('click',render);
-$('save').addEventListener('click',()=>{if(state.blob){download(state.blob,'viewport-'+state.imageSize.width+'x'+state.imageSize.height+(state.fullPage?'-full':'')+'.png');}else if(state.url){if(state.mode==='live')switchMode('capture');else render();}});
+$('save').addEventListener('click',async()=>{
+ if(!state.url)return;
+ if(state.mode==='capture'){
+  if(state.blob)download(state.blob,'viewport-'+state.imageSize.width+'x'+state.imageSize.height+(state.fullPage?'-full':'')+'.png');
+  else render();
+  return;
+ }
+ if(!supportsLiveCapture()){
+  status('Live screenshot is unavailable in this browser. The current page is preserved. Capture mode makes a fresh remote screenshot; it cannot preserve your current page state.',true);
+  $('live-capture-help').hidden=false;
+  return;
+ }
+ const request=state.request,{width,height}=state;
+ cameraState(true);$('live-capture-help').hidden=true;
+ try{
+  const {blob,sourceWidth,sourceHeight}=await captureLive($('surface'),$('stage'),width,height);
+  if(request!==state.request||state.mode!=='live'||width!==state.width||height!==state.height){status('Preview changed during capture. Please try again.',true);return;}
+  download(blob,'viewport-live-'+width+'x'+height+'.png');
+  status('Current page captured · '+width+' × '+height+' PNG'+(sourceWidth<width||sourceHeight<height?' (scaled from visible screen pixels).':'.'));
+ }catch(error){if(request===state.request)status(error.name==='NotAllowedError'?'Screen sharing was cancelled. Your live page is unchanged.':error.message,true);}
+ finally{if(request===state.request)cameraState();}
+});
 const canvas=document.querySelector('.canvas');
 $('fullscreen').addEventListener('click',async()=>{
   if(document.fullscreenElement){await document.exitFullscreen();return;}
@@ -119,6 +142,7 @@ const dialog=$('settings');
 $('settings-button').addEventListener('click',()=>{
   $('theme').value=state.settings.theme;$('endpoint').value=state.settings.endpoint;$('settings-error').textContent='';dialog.showModal();
 });
+$('fresh-capture').addEventListener('click',()=>switchMode('capture'));
 $('configure-renderer').addEventListener('click',()=>{$('settings-button').click();$('endpoint').focus();});
 $('close-settings').addEventListener('click',()=>dialog.close());
 $('settings-form').addEventListener('submit',e=>{
