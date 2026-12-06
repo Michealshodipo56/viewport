@@ -31,3 +31,7 @@ Set `VIEWPORT_CAPTURE_ENDPOINT` in the Vercel project's Production environment t
 ## Screenshot export
 
 Select **Capture**, choose **Visible screen** or **Entire page**, and submit a public URL. Use the camera button to download the original PNG, or **Select area** to scroll to a section, tap **Draw selection**, drag a region and download it. The crop editor also supports exact pixel coordinates. Captures are a fresh remote rendering of the URL, not a screenshot of the current cross-origin live frame or its private session. Full-page mode requires an updated renderer and is limited to 16,000 pixels in height and 24 megapixels; very long pages may need smaller dimensions or visible-screen capture.
+
+### Camera button in Live mode
+
+In supported desktop Chromium browsers the camera requests permission to capture the current Viewport tab, crops to the visible preview, and downloads the current rendered state without reloading the iframe. Choose the current tab, with the entire preview fitted on screen. Output uses the chosen viewport dimensions; a smaller visible region is upscaled and is not a native-resolution render. On Android Chrome, live screen capture is unavailable through browser APIs. Use the phone screenshot shortcut for the visible preview, or explicitly select Capture for a new remote render. A persistent remote interactive browser is required for native-resolution, current-state screenshots on Android. It is not implemented or deployed.
