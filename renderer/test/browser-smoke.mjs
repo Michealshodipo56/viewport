@@ -39,7 +39,14 @@ try{
  await page.reload();assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
  await page.getByRole('textbox',{name:'Website URL'}).fill('https://example.com');
  await page.getByRole('button',{name:'Preview',exact:true}).click();
+ await page.frameLocator('#frame').getByText('Preview fixture').waitFor();
+ await page.evaluate(()=>Object.defineProperty(globalThis,'CropTarget',{configurable:true,value:undefined}));
+ await page.frameLocator('#frame').locator('body').evaluate(el=>el.dataset.captureState='preserve');
  await page.getByRole('button',{name:'Take screenshot'}).click();
+ assert.equal(await page.locator('#live-mode').getAttribute('aria-pressed'),'true');
+ assert.equal(await page.frameLocator('#frame').locator('body').getAttribute('data-capture-state'),'preserve');
+ assert.equal(await page.locator('#live-capture-help').isVisible(),true);
+ await page.getByRole('button',{name:'Fresh screenshot',exact:true}).click();
  await page.waitForFunction(()=>document.getElementById('status').textContent.includes('Configure a trusted capture endpoint'));
  assert.equal(await page.locator('#renderer-notice').isVisible(),true);
  // Mock only the remote API; exercise the real frontend capture and crop flow.
