@@ -2,3 +2,5 @@
 
 @media(max-width:360px){.canvas-actions .icon-button{width:40px}.zoom button{min-width:40px}.mode-switch button{padding:0 10px;min-height:40px}}
 @media(max-width:720px){.devices{width:100%;max-width:100%;margin:0;flex:0 0 100%}.tool-row{width:100%;min-width:0}.url-form{min-width:0}.address>span{flex:none}.canvas-actions{flex:none}.canvas-footer{min-width:0}}
+
+@media(max-width:420px){.canvas-actions{gap:0}.canvas-actions .icon-button{width:36px;min-width:36px}.mode-switch button{padding:0 10px}.canvas-toolbar{gap:4px}#remote-controls input{font-size:16px}}
