@@ -1,5 +1,6 @@
 import {presets,DEFAULT_VIEWPORT,dimension,normalizeUrl,rotate,readSettings,saveSettings} from './model.js';
 import {icon,installIcons} from './icons.js';
+import {RemoteSession,pointAt} from './remote-session.js';
 import {Preview} from './preview.js';
 import {captureLive,supportsLiveCapture} from './live-capture.js';
 import {installCropDialog} from './crop-dialog.js';
@@ -8,6 +9,7 @@ import {capture,validateEndpoint,download} from './capture.js';
 const $=id=>document.getElementById(id);
 let storage;try{storage=window.localStorage;}catch{storage=null;}
 const state={...DEFAULT_VIEWPORT,preset:'desktop',url:'',mode:'live',settings:readSettings(storage,defaultCaptureEndpoint),controller:null,blob:null,objectUrl:null,request:0,fullPage:false,imageSize:null};
+let remote=null,remoteKey='',remoteClose=Promise.resolve(),remoteFrameUrl=null,remoteReady=false;
 installIcons();
 const cropDialog=installCropDialog();
 const preview=new Preview($('stage'),$('surface'),$('frame'),$('snapshot'),(scale,fitted)=>{
@@ -31,7 +33,10 @@ function setSize(width,height,id=null){
   $('width').value=width;$('height').value=height; $('width').removeAttribute('aria-invalid');$('height').removeAttribute('aria-invalid');$('resolution').textContent=width+' × '+height;
   for(const b of $('devices').children)b.setAttribute('aria-pressed',String(b.dataset.preset===state.preset));
   preview.size(width,height);preview.fit();
-  if(state.mode==='capture'&&state.url) render();
+  if(remote&&state.mode==='live'){
+    const session=remote;remoteReady=false;cameraState(true);
+    session.resize(width,height).then(()=>{if(remote===session){remoteReady=true;cameraState();status('Remote viewport updated.');}}).catch(e=>{if(remote===session){status(e.message,true);cameraState();}});
+  }else if(state.mode==='capture'&&state.url) render();
   else if(state.url)status('Viewport updated to '+width+' × '+height+'.')
 }
 function custom(){
@@ -46,10 +51,16 @@ $('rotate').addEventListener('click',()=>{const d=rotate(state.width,state.heigh
 $('zoom-in').addEventListener('click',()=>preview.adjust(1.25));
 $('zoom-out').addEventListener('click',()=>preview.adjust(.8));
 $('fit').addEventListener('click',()=>preview.fit());
-function cameraState(busy=false){const label=state.mode==='capture'&&state.blob?'Download capture':'Take screenshot';$('save').disabled=busy||!state.url;$('save').title=label;$('save').setAttribute('aria-label',label);}
+function cameraState(busy=false){const label=state.mode==='capture'&&state.blob?'Download capture':'Take screenshot';$('save').disabled=busy||!state.url||Boolean(remote&&!remoteReady);$('save').title=label;$('save').setAttribute('aria-label',label);}
 function rendererNotice(){ $('renderer-notice').hidden=state.mode!=='capture'||Boolean(state.settings.endpoint); }
 function release(){cropDialog.close();state.imageSize=null;$('crop').disabled=true;if(state.objectUrl)URL.revokeObjectURL(state.objectUrl);state.objectUrl=null;state.blob=null;cameraState();}
 function cancel(){state.controller?.abort();state.controller=null;state.request++;}
+function stopRemote(){
+ const previous=remote;remote=null;remoteReady=false;
+ if(previous)remoteClose=remoteClose.then(()=>previous.stop());
+ if(remoteFrameUrl)URL.revokeObjectURL(remoteFrameUrl);remoteFrameUrl=null;
+ $('snapshot').classList.remove('remote-active');$('remote-controls').hidden=true;
+}
 function idle(){preview.clear();$('empty').hidden=false;}
 function switchMode(mode){
   state.mode=mode;
@@ -65,10 +76,36 @@ $('capture-mode').addEventListener('click',()=>switchMode('capture'));
 $('capture-scope').addEventListener('change',()=>{state.fullPage=$('capture-scope').value==='full';if(state.url&&state.mode==='capture')render();});
 $('crop').addEventListener('click',async()=>{try{if(state.objectUrl)await cropDialog.open(state.objectUrl,'viewport-'+state.width+'x'+state.height);}catch(e){status(e.message,true);}});
 async function render(){
-  cancel();release();rendererNotice();
+  cancel();stopRemote();release();rendererNotice();
+  $('capture-tools').hidden=state.mode!=='capture';
   if(!state.url){idle();return;}
   $('refresh').disabled=false;$('empty').hidden=true;
   if(state.mode==='live'){
+    if(remoteKey&&state.settings.endpoint){
+      const request=state.request;preview.clear();status('Connecting interactive desktop browser…');cameraState(true);
+      try{
+        await remoteClose;if(request!==state.request)return;
+        let session;
+        session=new RemoteSession(state.settings.endpoint,remoteKey,{
+          frame:async(blob,width,height)=>{
+            if(remote!==session||request!==state.request)return;
+            const src=URL.createObjectURL(blob),img=new Image();img.src=src;
+            try{await img.decode();if(img.naturalWidth!==width||img.naturalHeight!==height)throw new Error('Remote frame dimensions mismatch.');}
+            catch(error){URL.revokeObjectURL(src);throw error;}
+            if(remote!==session||request!==state.request){URL.revokeObjectURL(src);return;}
+            const first=!remoteFrameUrl;
+            if(remoteFrameUrl)URL.revokeObjectURL(remoteFrameUrl);remoteFrameUrl=src;
+            if(first)preview.snapshot(src,width,height);else $('snapshot').src=src;
+            $('snapshot').classList.add('remote-active');
+          },
+          error:error=>{if(remote===session){remoteReady=false;cameraState(true);status(error.message+' Refresh to reconnect.',true);}}
+        });
+        remote=session;await session.open(state.url,state.width,state.height);
+        if(remote!==session||request!==state.request)return;
+        remoteReady=true;$('remote-controls').hidden=false;$('capture-tools').hidden=false;cameraState();status('Interactive desktop ready. Camera captures this same page.');
+      }catch(error){if(request===state.request){stopRemote();idle();cameraState();status(error.message,true);}}
+      return;
+    }
     preview.live(state.url);
     status('Live preview requested. Blank screen? The website may block embedding; try Capture or Open original.');
     return;
@@ -104,9 +141,41 @@ $('url-form').addEventListener('submit',e=>{
     $('live-capture-help').hidden=true;state.url=url;$('url').value=url;$('open-site').href=url;$('open-site').hidden=false;render();
   }catch(e){status(e.message,true);}
 });
-$('refresh').addEventListener('click',render);
+$('refresh').addEventListener('click',()=>{if(remote&&remoteReady)remote.reload().catch(e=>status(e.message,true));else render();});
+function sendRemote(event){const session=remote;if(session&&remoteReady)session.input(event).catch(e=>{if(remote===session)status(e.message,true);});}
+const remoteImage=$('snapshot');let touchStart=null;
+remoteImage.addEventListener('pointerdown',e=>{if(!remoteReady||!e.isPrimary)return;e.preventDefault();touchStart={x:e.clientX,y:e.clientY};remoteImage.setPointerCapture(e.pointerId);});
+remoteImage.addEventListener('pointerup',e=>{
+ if(!remoteReady||!touchStart||!e.isPrimary)return;
+ const start=touchStart;touchStart=null;const rect=remoteImage.getBoundingClientRect();
+ const p=pointAt(rect,start.x,start.y,state.width,state.height);
+ const dx=(start.x-e.clientX)*state.width/rect.width,dy=(start.y-e.clientY)*state.height/rect.height;
+ if(Math.hypot(start.x-e.clientX,start.y-e.clientY)>7)sendRemote({type:'scroll',...p,dx:Math.max(-4000,Math.min(4000,dx)),dy:Math.max(-4000,Math.min(4000,dy))});
+ else sendRemote({type:'click',...p});
+});
+remoteImage.addEventListener('pointercancel',()=>{touchStart=null;});
+remoteImage.addEventListener('wheel',e=>{if(!remoteReady)return;e.preventDefault();sendRemote({type:'scroll',...pointAt(remoteImage.getBoundingClientRect(),e.clientX,e.clientY,state.width,state.height),dx:Math.max(-4000,Math.min(4000,e.deltaX)),dy:Math.max(-4000,Math.min(4000,e.deltaY))});},{passive:false});
+$('remote-text').addEventListener('change',e=>{const text=e.target.value;if(text){sendRemote({type:'text',text});e.target.value='';}});
+$('remote-enter').addEventListener('click',()=>sendRemote({type:'key',key:'Enter'}));
+$('remote-backspace').addEventListener('click',()=>sendRemote({type:'key',key:'Backspace'}));
 $('save').addEventListener('click',async()=>{
  if(!state.url)return;
+ if(remote){
+  const session=remote,{width,height}=state,fullPage=state.fullPage;
+  if(!remoteReady)return;cameraState(true);
+  try{
+    const blob=await session.capture(fullPage);
+    if(remote!==session||width!==state.width||height!==state.height)return;
+    const src=URL.createObjectURL(blob),img=new Image();img.src=src;
+    try{await img.decode();if(img.naturalWidth!==width||(!fullPage&&img.naturalHeight!==height)||img.naturalHeight>16000||width*img.naturalHeight>24_000_000)throw new Error('Unexpected screenshot dimensions.');}
+    catch(error){URL.revokeObjectURL(src);throw error;}
+    if(remote!==session||width!==state.width||height!==state.height){URL.revokeObjectURL(src);return;}
+    if(state.objectUrl)URL.revokeObjectURL(state.objectUrl);state.objectUrl=src;state.blob=blob;state.imageSize={width:img.naturalWidth,height:img.naturalHeight};$('crop').disabled=false;
+    download(blob,'viewport-live-'+width+'x'+img.naturalHeight+(fullPage?'-full':'')+'.png');status('Current remote page captured · '+width+' × '+img.naturalHeight+' PNG.');
+  }catch(error){if(remote===session)status(error.message,true);}
+  finally{if(remote===session)cameraState();}
+  return;
+ }
  if(state.mode==='capture'){
   if(state.blob)download(state.blob,'viewport-'+state.imageSize.width+'x'+state.imageSize.height+(state.fullPage?'-full':'')+'.png');
   else render();
@@ -140,7 +209,7 @@ new MutationObserver(fullscreenState).observe(canvas,{attributes:true,attributeF
 document.addEventListener('keydown',e=>{if(e.key==='Escape')canvas.classList.remove('pseudo-fullscreen');});fullscreenState();
 const dialog=$('settings');
 $('settings-button').addEventListener('click',()=>{
-  $('theme').value=state.settings.theme;$('endpoint').value=state.settings.endpoint;$('settings-error').textContent='';dialog.showModal();
+  $('remote-key').value=remoteKey;$('theme').value=state.settings.theme;$('endpoint').value=state.settings.endpoint;$('settings-error').textContent='';dialog.showModal();
 });
 $('fresh-capture').addEventListener('click',()=>switchMode('capture'));
 $('configure-renderer').addEventListener('click',()=>{$('settings-button').click();$('endpoint').focus();});
@@ -148,10 +217,12 @@ $('close-settings').addEventListener('click',()=>dialog.close());
 $('settings-form').addEventListener('submit',e=>{
   e.preventDefault();
   try{
+    const key=$('remote-key').value.trim();if(key&&key.length<32)throw new Error('Remote access key must contain at least 32 characters.');
+    const changed=key!==remoteKey||$('endpoint').value.trim()!==state.settings.endpoint;
     state.settings={theme:$('theme').value,endpoint:validateEndpoint($('endpoint').value)};
-    saveSettings(storage,state.settings);setTheme(state.settings.theme);dialog.close();rendererNotice();
-    if(state.mode==='capture'&&state.url)render();
+    remoteKey=key;$('remote-key').value='';saveSettings(storage,state.settings);setTheme(state.settings.theme);dialog.close();rendererNotice();
+    if(state.url&&(state.mode==='capture'||changed))render();
   }catch(error){$('settings-error').textContent=error.message;}
 });
-window.addEventListener('pagehide',()=>{cancel();release();});
+window.addEventListener('pagehide',()=>{cancel();stopRemote();release();});
 setSize(state.width,state.height,state.preset);
