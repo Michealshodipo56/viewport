@@ -34,8 +34,9 @@ function setSize(width,height,id=null){
   for(const b of $('devices').children)b.setAttribute('aria-pressed',String(b.dataset.preset===state.preset));
   preview.size(width,height);preview.fit();
   if(remote&&state.mode==='live'){
+    if(!remoteReady){status('Remote browser is busy. The selected size will be applied when it is ready.');return;}
     const session=remote;release();remoteReady=false;cameraState(true);
-    session.resize(width,height).then(()=>{if(remote===session){remoteReady=true;cameraState();status('Remote viewport updated.');}}).catch(e=>{if(remote===session){status(e.message,true);cameraState();}});
+    (async()=>{await session.resize(width,height);while(remote===session&&(session.width!==state.width||session.height!==state.height))await session.resize(state.width,state.height);})().then(()=>{if(remote===session){remoteReady=true;cameraState();status('Remote viewport updated.');}}).catch(e=>{if(remote===session){status(e.message,true);cameraState();}});
   }else if(state.mode==='capture'&&state.url) render();
   else if(state.url)status('Viewport updated to '+width+' × '+height+'.')
 }
@@ -101,6 +102,7 @@ async function render(){
           error:error=>{if(remote===session){remoteReady=false;cameraState(true);status(error.message+' Refresh to reconnect.',true);}}
         });
         remote=session;await session.open(state.url,state.width,state.height);
+        while(remote===session&&(session.width!==state.width||session.height!==state.height))await session.resize(state.width,state.height);
         if(remote!==session||request!==state.request)return;
         remoteReady=true;$('remote-controls').hidden=false;$('capture-tools').hidden=false;cameraState();status('Interactive desktop ready. Camera captures this same page.');
       }catch(error){if(request===state.request){stopRemote();idle();cameraState();status(error.message,true);}}
