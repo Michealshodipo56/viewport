@@ -34,7 +34,7 @@ function setSize(width,height,id=null){
   for(const b of $('devices').children)b.setAttribute('aria-pressed',String(b.dataset.preset===state.preset));
   preview.size(width,height);preview.fit();
   if(remote&&state.mode==='live'){
-    const session=remote;remoteReady=false;cameraState(true);
+    const session=remote;release();remoteReady=false;cameraState(true);
     session.resize(width,height).then(()=>{if(remote===session){remoteReady=true;cameraState();status('Remote viewport updated.');}}).catch(e=>{if(remote===session){status(e.message,true);cameraState();}});
   }else if(state.mode==='capture'&&state.url) render();
   else if(state.url)status('Viewport updated to '+width+' × '+height+'.')
@@ -218,8 +218,9 @@ $('settings-form').addEventListener('submit',e=>{
   e.preventDefault();
   try{
     const key=$('remote-key').value.trim();if(key&&key.length<32)throw new Error('Remote access key must contain at least 32 characters.');
-    const changed=key!==remoteKey||$('endpoint').value.trim()!==state.settings.endpoint;
-    state.settings={theme:$('theme').value,endpoint:validateEndpoint($('endpoint').value)};
+    const endpoint=validateEndpoint($('endpoint').value);if(key&&remoteKey===key&&endpoint!==state.settings.endpoint)throw new Error('Clear the previous access key before changing renderer endpoints.');
+    const changed=key!==remoteKey||endpoint!==state.settings.endpoint;
+    state.settings={theme:$('theme').value,endpoint};
     remoteKey=key;$('remote-key').value='';saveSettings(storage,state.settings);setTheme(state.settings.theme);dialog.close();rendererNotice();
     if(state.url&&(state.mode==='capture'||changed))render();
   }catch(error){$('settings-error').textContent=error.message;}
