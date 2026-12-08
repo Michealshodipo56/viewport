@@ -20,14 +20,30 @@ test('capture uses same page, state and selected size without navigation',async(
  const manager=createSessions({now:()=>time,idleMs:1000,open:async()=>{opened++;return {page,close:async()=>{closed++;}};},shot:async(p,size,full)=>{assert.equal(p,page);assert.deepEqual(size,{width:800,height:600});assert.equal(full,false);assert.equal(scroll,420);assert.equal(value,'retained');return Buffer.from('png');}});
  try{
   const session=await manager.execute('open',{url:'https://example.com',width:1363,height:936});
-  const {id}=session;
+  const {id,token}=session;
+  const execute=(action,input={})=>manager.execute(action,{id,...input},{access:'Bearer '+token});
   await assert.rejects(manager.execute('open',{url:'https://example.com',width:1363,height:936}),{status:429});
   await assert.rejects(manager.execute('frame',{id:'wrong'}),{status:404});
-  await manager.execute('input',{id,event:{type:'scroll',x:100,y:100,dx:0,dy:420}});
-  await manager.execute('input',{id,event:{type:'text',text:'retained'}});
-  await manager.execute('resize',{id,width:800,height:600});
-  assert.equal((await manager.execute('capture',{id,fullPage:false})).image.toString(),'png');
+  await assert.rejects(manager.execute('capture',{id,fullPage:false}),{status:404});
+  await execute('input',{event:{type:'scroll',x:100,y:100,dx:0,dy:420}});
+  await execute('input',{event:{type:'text',text:'retained'}});
+  await execute('resize',{width:800,height:600});
+  assert.equal((await execute('capture',{fullPage:false})).image.toString(),'png');
   assert.equal(opened,1);
-  time+=1001;await assert.rejects(manager.execute('frame',{id}),{status:410});assert.equal(closed,1);
+  time+=1001;await assert.rejects(execute('frame'),{status:410});assert.equal(closed,1);
+ }finally{await manager.shutdown();}
+});
+test('visitor sessions have independent credentials and client quotas',async()=>{
+ const page={screenshot:async()=>Buffer.from('frame')};
+ const manager=createSessions({maxSessions:2,open:async()=>({page,close:async()=>{}})});
+ try{
+  const a=await manager.execute('open',{url:'https://example.com',width:1363,height:936},{client:'A'});
+  const b=await manager.execute('open',{url:'https://example.com',width:1363,height:936},{client:'B'});
+  assert.notEqual(a.token,b.token);
+  await assert.rejects(manager.execute('frame',{id:a.id},{access:'Bearer '+b.token}),{status:404});
+  await assert.rejects(manager.execute('open',{url:'https://example.com',width:1363,height:936},{client:'A'}),{status:429});
+  assert.equal((await manager.execute('frame',{id:a.id},{access:'Bearer '+a.token})).image.toString(),'frame');
+  await manager.execute('close',{id:a.id},{access:'Bearer '+a.token});
+  await manager.execute('close',{id:b.id},{access:'Bearer '+b.token});
  }finally{await manager.shutdown();}
 });

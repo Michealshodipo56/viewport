@@ -8,32 +8,32 @@ export function validAccess(header,key){
  const a=Buffer.from(header),b=Buffer.from('Bearer '+key);
  return a.length===b.length&&timingSafeEqual(a,b);
 }
-export function createSessions({proxy,open=openBrowser,shot=screenshotSession,now=Date.now,idleMs=300000,lifeMs=1800000}={}){
- let active=null,opening=false,closing=false,stopped=false;
- async function close(record=active){
-  if(!record||active!==record)return;
-  active=null;closing=true;
-  try{await record.browser.close();}finally{closing=false;}
+export function createSessions({proxy,open=openBrowser,shot=screenshotSession,now=Date.now,idleMs=180000,lifeMs=900000,maxSessions=2}={}){
+ const records=new Map(),openingClients=new Set();let stopped=false;
+ async function close(record){
+  if(!record||!records.has(record.id))return;
+  records.delete(record.id);
+  await record.browser.close();
  }
  const expired=r=>now()-r.touched>=idleMs||now()-r.created>=lifeMs;
- const timer=setInterval(()=>{if(active&&!active.busy&&expired(active))void close().catch(()=>{});},10000);timer.unref();
- async function execute(action,input){
+ const timer=setInterval(()=>{for(const record of records.values())if(!record.busy&&expired(record))void close(record).catch(()=>{});},10000);timer.unref();
+ async function execute(action,input,{client='local',access}={}){
   if(stopped)throw fail(503,'Sessions unavailable.');
   if(action==='open'){
    let request;try{request=parseCapture(input);}catch{throw fail(400,'Invalid website or viewport.');}
-   if(active&&!active.busy&&expired(active))await close();
-   if(active||opening||closing)throw fail(429,'Remote browser busy. Close the existing session or try again later.');
-   opening=true;let browser;
+   for(const record of records.values())if(!record.busy&&expired(record))await close(record);
+   if(records.size+openingClients.size>=maxSessions||openingClients.has(client)||[...records.values()].some(r=>r.client===client))throw fail(429,'Remote browser busy. Close your session or try again later.');
+   openingClients.add(client);let browser;
    try{
     browser=await open(request,proxy);
     if(stopped){await browser.close();throw fail(503,'Sessions unavailable.');}
-    const id=randomBytes(32).toString('hex'),time=now();
-    active={id,browser,size:viewportSize(request),created:time,touched:time,busy:false,lastFrame:0};
-    return {id,width:request.width,height:request.height};
-   }finally{opening=false;}
+    const id=randomBytes(32).toString('hex'),token=randomBytes(32).toString('hex'),time=now();
+    records.set(id,{id,token,client,browser,size:viewportSize(request),created:time,touched:time,busy:false,lastFrame:0});
+    return {id,token,width:request.width,height:request.height};
+   }finally{openingClients.delete(client);}
   }
-  const record=active;
-  if(!record||typeof input?.id!=='string'||input.id!==record.id)throw fail(404,'Session unavailable. Open the website again.');
+  const record=records.get(input?.id);
+  if(!record||!validAccess(access,record.token))throw fail(404,'Session unavailable. Open the website again.');
   if(record.busy)throw fail(409,'Remote browser is processing another action.');
   if(expired(record)){await close(record);throw fail(410,'Session expired. Open the website again.');}
   if(action==='close'){await close(record);return {closed:true};}
@@ -67,5 +67,5 @@ export function createSessions({proxy,open=openBrowser,shot=screenshotSession,no
    throw fail(404,'Unknown session action.');
   }finally{record.busy=false;}
  }
- return {execute,async shutdown(){stopped=true;clearInterval(timer);await close();}};
+ return {execute,async shutdown(){stopped=true;clearInterval(timer);await Promise.all([...records.values()].map(r=>close(r)));}};
 }
