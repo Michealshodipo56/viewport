@@ -52,7 +52,7 @@ try{
  // Mock the remote protocol for mobile UI controls; real Chromium session behavior is checked separately.
  const png=await page.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=1363;canvas.height=2400;const ctx=canvas.getContext('2d');ctx.fillStyle='#abc';ctx.fillRect(0,0,1363,2400);return canvas.toDataURL('image/png').split(',')[1];});
  const jpeg=await page.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=1363;canvas.height=936;canvas.getContext('2d').fillRect(0,0,1363,936);return canvas.toDataURL('image/jpeg').split(',')[1];});
- let opens=0,scrolls=0;
+ let opens=0,scrolls=0,textInputs=0;
  await page.route('https://renderer.example.com/session/**',async route=>{
   const headers={'access-control-allow-origin':'http://127.0.0.1:4173','access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'content-type, authorization'};
   if(route.request().method()==='OPTIONS'){await route.fulfill({status:204,headers});return;}
@@ -60,6 +60,7 @@ try{
   if(action==='open'){opens++;assert.equal(data.width,1363);await route.fulfill({headers,contentType:'application/json',body:JSON.stringify({id:'a'.repeat(64),token:'b'.repeat(64)})});return;}
   assert.equal(route.request().headers()['authorization'],'Bearer '+'b'.repeat(64));
   if(action==='input'&&data.event.type==='scroll')scrolls++;
+  if(action==='input'&&data.event.type==='text')textInputs++;
   if(action==='capture'){assert.equal(data.fullPage,true);await route.fulfill({headers,contentType:'image/png',body:Buffer.from(png,'base64')});return;}
   if(action==='frame'){await route.fulfill({headers,contentType:'image/jpeg',body:Buffer.from(jpeg,'base64')});return;}
   await route.fulfill({headers,contentType:'application/json',body:'{"ok":true}'});
@@ -85,13 +86,28 @@ try{
  await page.getByRole('button',{name:'Close crop'}).click();
  await page.getByRole('button',{name:'Live',exact:true}).click();
  await page.waitForFunction(()=>document.getElementById('status').textContent.includes('Interactive desktop ready'));
- await page.locator('#snapshot').dispatchEvent('wheel',{deltaY:400,clientX:100,clientY:100});
+ assert.equal(await page.locator('#remote-controls').isVisible(),false);
+ await page.getByRole('button',{name:'Show keyboard'}).click();
+ assert.equal(await page.locator('#remote-controls').isVisible(),true);
+ await page.locator('#remote-text').fill('hello');
+ await page.getByRole('button',{name:'Hide keyboard'}).click();
+ assert.equal(await page.locator('#remote-controls').isVisible(),false);
+ // Use real touch dispatch so pointer capture and scrolling are exercised.
+ const bounds=await page.locator('#snapshot').boundingBox();
+ const cdp=await page.context().newCDPSession(page);
+ const x=bounds.x+bounds.width*.5,y=bounds.y+bounds.height*.7;
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-30}]});
+ for(let i=0;i<30&&scrolls===0;i++)await new Promise(r=>setTimeout(r,100));
+ assert.ok(scrolls>0,'Scroll must reach the renderer before finger release');
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  await page.waitForFunction(()=>document.getElementById('status').textContent.includes('Interactive desktop ready'));
  await page.getByLabel('Capture area',{exact:true}).selectOption('full');
  const currentDownload=page.waitForEvent('download');
  await page.getByRole('button',{name:'Take screenshot'}).click();
  assert.match((await currentDownload).suggestedFilename(),/1363x2400-full\.png$/);
- assert.equal(scrolls,1);
+ assert.ok(scrolls>=1);
+ assert.equal(textInputs,1);
  assert.equal(opens,2); // one fresh Capture and one persistent Live browser
  assert.deepEqual(errors,[]);
  await page.emulateMedia({reducedMotion:'reduce'});
