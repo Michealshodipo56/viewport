@@ -20,8 +20,8 @@ export class RemoteSession{
   this.tail=result.catch(()=>{}).finally(()=>this.pending--);return result;
  }
  async open(url,width,height){
-  const data=await this.call('open',{url,width,height});this.id=data.id;
-  if(this.stopped){await this.call('close').catch(()=>{});throw new Error('Session closed.');}
+  this.opening=this.call('open',{url,width,height}).then(data=>{this.id=data.id;});await this.opening;
+  if(this.stopped)throw new Error('Session closed.');
   this.width=width;this.height=height;await this.queue(()=>this.refresh());this.poll();
  }
  async refresh(){
@@ -42,7 +42,7 @@ export class RemoteSession{
  capture(fullPage=false){return this.queue(()=>this.call('capture',{fullPage},'image/png'));}
  async stop(){
   if(this.stopped)return;this.stopped=true;clearTimeout(this.timer);
-  await this.tail;if(this.id)await this.call('close').catch(()=>{});
+  await this.opening?.catch(()=>{});await this.tail;if(this.id)await this.call('close').catch(()=>{});
  }
 }
 export function pointAt(rect,clientX,clientY,width,height){
