@@ -5,7 +5,7 @@ import {Preview} from './preview.js';
 import {captureLive,supportsLiveCapture} from './live-capture.js';
 import {installCropDialog} from './crop-dialog.js';
 import {defaultCaptureEndpoint} from './config.js';
-import {capture,validateEndpoint,download} from './capture.js';
+import {validateEndpoint,download} from './capture.js';
 const $=id=>document.getElementById(id);
 let storage;try{storage=window.localStorage;}catch{storage=null;}
 const state={...DEFAULT_VIEWPORT,preset:'desktop',url:'',mode:'live',settings:readSettings(storage,defaultCaptureEndpoint),controller:null,blob:null,objectUrl:null,request:0,fullPage:false,imageSize:null};
@@ -82,7 +82,7 @@ async function render(){
   if(!state.url){idle();return;}
   $('refresh').disabled=false;$('empty').hidden=true;
   if(state.mode==='live'){
-    if(remoteKey&&state.settings.endpoint){
+    if(state.settings.endpoint){
       const request=state.request;preview.clear();status('Connecting interactive desktop browser…');cameraState(true);
       try{
         await remoteClose;if(request!==state.request)return;
@@ -113,16 +113,16 @@ async function render(){
     return;
   }
   preview.clear();
-  if(!state.settings.endpoint){idle();status('Configure a trusted capture endpoint in Settings to use Capture.',true);return;}
+  if(!state.settings.endpoint){idle();status('Screenshot service is not connected.',true);return;}
   const current=state.request;
   cameraState(true);
-  state.controller=new AbortController();
   const fullPage=state.fullPage;
   status('Capturing '+(fullPage?'entire page at ':'visible screen at ')+state.width+' × '+state.height+'…');
-  const controller=state.controller;
-  const timer=setTimeout(()=>controller.abort(),40000);
   try{
-    const blob=await capture(state.settings.endpoint,{url:state.url,width:state.width,height:state.height,fullPage},controller.signal);
+    // Capture mode starts an explicitly fresh, short-lived browser session.
+    const session=new RemoteSession(state.settings.endpoint,remoteKey,{frame:async()=>{},error:()=>{}});
+    let blob;
+    try{await remoteClose;if(current!==state.request)return;await session.open(state.url,state.width,state.height,{interactive:false});blob=await session.capture(fullPage);}finally{await session.stop();}
     if(current!==state.request)return;
     const src=URL.createObjectURL(blob);
     const image=new Image();image.src=src;
@@ -133,7 +133,7 @@ async function render(){
     preview.snapshot(src,image.naturalWidth,image.naturalHeight,fullPage);cameraState();$('crop').disabled=false;
     status((fullPage?'Entire page':'Visible screen')+' ready · '+image.naturalWidth+' × '+image.naturalHeight+' PNG. Download or select an area.');
   }catch(e){if(current!==state.request)return;idle();status(e.name==='AbortError'?'Capture timed out. Try again.':e.message,true);}
-  finally{clearTimeout(timer);if(current===state.request){state.controller=null;cameraState();}}
+  finally{if(current===state.request)cameraState();}
 }
 $('url-form').addEventListener('submit',e=>{
   e.preventDefault();

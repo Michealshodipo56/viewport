@@ -3,10 +3,13 @@ export class RemoteSession{
  constructor(endpoint,key,{frame,error}){
   const base=new URL(validateEndpoint(endpoint));if(!base.pathname.endsWith('/capture')||base.search||base.hash)throw new Error('Use the renderer HTTPS /capture endpoint.');
   base.pathname=base.pathname.slice(0,-7)+'session/';
-  Object.assign(this,{base,key,frame,error,id:null,stopped:false,tail:Promise.resolve(),pending:0,timer:null});
+  Object.assign(this,{base,key,token:null,frame,error,id:null,stopped:false,tail:Promise.resolve(),pending:0,timer:null});
  }
  async call(action,data={},kind='json'){
-  const response=await fetch(new URL(action,this.base),{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+this.key},body:JSON.stringify({...data,id:this.id}),credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(40000),keepalive:action==='close'});
+  const headers={'Content-Type':'application/json'};
+  const credential=action==='open'?this.key:this.token;
+  if(credential)headers.Authorization='Bearer '+credential;
+  const response=await fetch(new URL(action,this.base),{method:'POST',headers,body:JSON.stringify({...data,id:this.id}),credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(40000),keepalive:action==='close'});
   if(!response.ok){const err=new Error((await response.text()).slice(0,180)||'Remote browser request failed.');err.status=response.status;throw err;}
   if(kind==='json')return response.json();
   if(!response.headers.get('Content-Type')?.startsWith(kind))throw new Error('Invalid remote image.');
@@ -19,10 +22,11 @@ export class RemoteSession{
   const result=this.tail.then(()=>{if(this.stopped)throw new Error('Session closed.');return fn();});
   this.tail=result.catch(()=>{}).finally(()=>this.pending--);return result;
  }
- async open(url,width,height){
-  this.opening=this.call('open',{url,width,height}).then(data=>{this.id=data.id;});await this.opening;
+ async open(url,width,height,{interactive=true}={}){
+  this.opening=this.call('open',{url,width,height}).then(data=>{if(!/^[a-f0-9]{64}$/.test(data.id)||!/^[a-f0-9]{64}$/.test(data.token))throw new Error('Invalid remote session credentials.');this.id=data.id;this.token=data.token;});await this.opening;
   if(this.stopped)throw new Error('Session closed.');
-  this.width=width;this.height=height;await this.queue(()=>this.refresh());this.poll();
+  this.width=width;this.height=height;
+  if(interactive){await this.queue(()=>this.refresh());this.poll();}
  }
  async refresh(){
   const blob=await this.call('frame',{},'image/jpeg');

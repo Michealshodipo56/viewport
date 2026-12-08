@@ -47,15 +47,22 @@ try{
  assert.equal(await page.frameLocator('#frame').locator('body').getAttribute('data-capture-state'),'preserve');
  assert.equal(await page.locator('#live-capture-help').isVisible(),true);
  await page.getByRole('button',{name:'Fresh screenshot',exact:true}).click();
- await page.waitForFunction(()=>document.getElementById('status').textContent.includes('Configure a trusted capture endpoint'));
+ await page.waitForFunction(()=>document.getElementById('status').textContent.includes('Screenshot service is not connected'));
  assert.equal(await page.locator('#renderer-notice').isVisible(),true);
- // Mock only the remote API; exercise the real frontend capture and crop flow.
- const png=await page.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=1363;canvas.height=2400;const ctx=canvas.getContext('2d');ctx.fillStyle='#abc';ctx.fillRect(0,0,1920,2400);return canvas.toDataURL('image/png').split(',')[1];});
- await page.route('https://renderer.example.com/capture',async route=>{
-  const headers={'access-control-allow-origin':'*','access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'content-type'};
+ // Mock the remote protocol for mobile UI controls; real Chromium session behavior is checked separately.
+ const png=await page.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=1363;canvas.height=2400;const ctx=canvas.getContext('2d');ctx.fillStyle='#abc';ctx.fillRect(0,0,1363,2400);return canvas.toDataURL('image/png').split(',')[1];});
+ const jpeg=await page.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=1363;canvas.height=936;canvas.getContext('2d').fillRect(0,0,1363,936);return canvas.toDataURL('image/jpeg').split(',')[1];});
+ let opens=0,scrolls=0;
+ await page.route('https://renderer.example.com/session/**',async route=>{
+  const headers={'access-control-allow-origin':'http://127.0.0.1:4173','access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'content-type, authorization'};
   if(route.request().method()==='OPTIONS'){await route.fulfill({status:204,headers});return;}
-  const data=route.request().postDataJSON();assert.equal(data.fullPage,true);assert.equal(data.width,1363);
-  await route.fulfill({status:200,headers,contentType:'image/png',body:Buffer.from(png,'base64')});
+  const action=new URL(route.request().url()).pathname.split('/').at(-1),data=route.request().postDataJSON();
+  if(action==='open'){opens++;assert.equal(data.width,1363);await route.fulfill({headers,contentType:'application/json',body:JSON.stringify({id:'a'.repeat(64),token:'b'.repeat(64)})});return;}
+  assert.equal(route.request().headers()['authorization'],'Bearer '+'b'.repeat(64));
+  if(action==='input'&&data.event.type==='scroll')scrolls++;
+  if(action==='capture'){assert.equal(data.fullPage,true);await route.fulfill({headers,contentType:'image/png',body:Buffer.from(png,'base64')});return;}
+  if(action==='frame'){await route.fulfill({headers,contentType:'image/jpeg',body:Buffer.from(jpeg,'base64')});return;}
+  await route.fulfill({headers,contentType:'application/json',body:'{"ok":true}'});
  });
  await page.getByLabel('Capture area',{exact:true}).selectOption('full');
  await page.getByRole('button',{name:'Configure renderer'}).click();
@@ -76,6 +83,16 @@ try{
  const stream=await exported.createReadStream();const chunks=[];for await(const chunk of stream)chunks.push(chunk);const bytes=Buffer.concat(chunks);
  assert.equal(bytes.readUInt32BE(16),800);assert.equal(bytes.readUInt32BE(20),600);
  await page.getByRole('button',{name:'Close crop'}).click();
+ await page.getByRole('button',{name:'Live',exact:true}).click();
+ await page.waitForFunction(()=>document.getElementById('status').textContent.includes('Interactive desktop ready'));
+ await page.locator('#snapshot').dispatchEvent('wheel',{deltaY:400,clientX:100,clientY:100});
+ await page.waitForFunction(()=>document.getElementById('status').textContent.includes('Interactive desktop ready'));
+ await page.getByLabel('Capture area',{exact:true}).selectOption('full');
+ const currentDownload=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Take screenshot'}).click();
+ assert.match((await currentDownload).suggestedFilename(),/1363x2400-full\.png$/);
+ assert.equal(scrolls,1);
+ assert.equal(opens,2); // one fresh Capture and one persistent Live browser
  assert.deepEqual(errors,[]);
  await page.emulateMedia({reducedMotion:'reduce'});
  assert.ok(await page.locator('#surface').evaluate(el=>parseFloat(getComputedStyle(el).transitionDuration)<.01));
