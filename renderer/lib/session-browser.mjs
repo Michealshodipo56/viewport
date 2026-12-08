@@ -1,9 +1,9 @@
-import {chromium} from 'playwright';
 import {targetUrl} from './network.mjs';
 import {fullPageClip} from './capture-size.mjs';
 export async function openBrowser({url,width,height},proxy){
  let browser,context;
  try{
+  const {chromium}=await import('playwright');
   browser=await chromium.launch({headless:true,chromiumSandbox:true,timeout:12000,proxy:{server:proxy,bypass:'<-loopback>'},args:['--disable-quic','--force-webrtc-ip-handling-policy=disable_non_proxied_udp','--disable-background-networking','--disable-extensions']});
   context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,isMobile:false,hasTouch:false,acceptDownloads:false,serviceWorkers:'block',ignoreHTTPSErrors:false});
   await context.route('**/*',route=>{
