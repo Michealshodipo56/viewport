@@ -60,7 +60,7 @@ function stopRemote(){
  const previous=remote;remote=null;remoteReady=false;
  if(previous)remoteClose=remoteClose.then(()=>previous.stop());
  if(remoteFrameUrl)URL.revokeObjectURL(remoteFrameUrl);remoteFrameUrl=null;
- $('snapshot').classList.remove('remote-active');$('remote-controls').hidden=true;
+ $('snapshot').classList.remove('remote-active');setKeyboard(false);$('remote-keyboard').hidden=true;
 }
 function idle(){preview.clear();$('empty').hidden=false;}
 function switchMode(mode){
@@ -104,7 +104,7 @@ async function render(){
         remote=session;await session.open(state.url,state.width,state.height);
         while(remote===session&&(session.width!==state.width||session.height!==state.height))await session.resize(state.width,state.height);
         if(remote!==session||request!==state.request)return;
-        remoteReady=true;$('remote-controls').hidden=false;$('capture-tools').hidden=false;cameraState();status('Interactive desktop ready. Camera captures this same page.');
+        remoteReady=true;$('remote-keyboard').hidden=false;$('capture-tools').hidden=false;cameraState();status('Interactive desktop ready. Camera captures this same page.');
       }catch(error){if(request===state.request){stopRemote();idle();cameraState();status(error.message,true);}}
       return;
     }
@@ -145,15 +145,37 @@ $('url-form').addEventListener('submit',e=>{
 });
 $('refresh').addEventListener('click',()=>{if(remote&&remoteReady)remote.reload().catch(e=>status(e.message,true));else render();});
 function sendRemote(event){const session=remote;if(session&&remoteReady)session.input(event).catch(e=>{if(remote===session)status(e.message,true);});}
+function setKeyboard(open){
+ $('remote-controls').hidden=!open;
+ $('remote-keyboard').setAttribute('aria-expanded',String(open));
+ $('remote-keyboard').setAttribute('aria-label',open?'Hide keyboard':'Show keyboard');
+ $('remote-keyboard').title=open?'Hide keyboard':'Show keyboard';
+ if(!open)$('remote-text').value='';
+}
+$('remote-keyboard').addEventListener('click',()=>{
+ if(!remoteReady)return;
+ const open=$('remote-controls').hidden;setKeyboard(open);
+ if(open)$('remote-text').focus();
+});
 const remoteImage=$('snapshot');let touchStart=null;
-remoteImage.addEventListener('pointerdown',e=>{if(!remoteReady||!e.isPrimary)return;e.preventDefault();touchStart={x:e.clientX,y:e.clientY};remoteImage.setPointerCapture(e.pointerId);});
+remoteImage.addEventListener('pointerdown',e=>{if(!remoteReady||!e.isPrimary)return;e.preventDefault();touchStart={x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,dragging:false,pointer:e.pointerId,session:remote};remoteImage.setPointerCapture(e.pointerId);});
+function scrollGesture(e){
+ const start=touchStart;
+ if(!remoteReady||!start||start.session!==remote||e.pointerId!==start.pointer)return;
+ if(!start.dragging&&Math.hypot(start.x-e.clientX,start.y-e.clientY)<7)return;
+ start.dragging=true;
+ const rect=remoteImage.getBoundingClientRect();
+ const p=pointAt(rect,start.lastX,start.lastY,state.width,state.height);
+ const dx=(start.lastX-e.clientX)*state.width/rect.width,dy=(start.lastY-e.clientY)*state.height/rect.height;
+ start.lastX=e.clientX;start.lastY=e.clientY;
+ if(dx||dy)sendRemote({type:'scroll',...p,dx:Math.max(-4000,Math.min(4000,dx)),dy:Math.max(-4000,Math.min(4000,dy))});
+}
+remoteImage.addEventListener('pointermove',e=>{if(e.isPrimary)scrollGesture(e);});
 remoteImage.addEventListener('pointerup',e=>{
- if(!remoteReady||!touchStart||!e.isPrimary)return;
- const start=touchStart;touchStart=null;const rect=remoteImage.getBoundingClientRect();
- const p=pointAt(rect,start.x,start.y,state.width,state.height);
- const dx=(start.x-e.clientX)*state.width/rect.width,dy=(start.y-e.clientY)*state.height/rect.height;
- if(Math.hypot(start.x-e.clientX,start.y-e.clientY)>7)sendRemote({type:'scroll',...p,dx:Math.max(-4000,Math.min(4000,dx)),dy:Math.max(-4000,Math.min(4000,dy))});
- else sendRemote({type:'click',...p});
+ if(!e.isPrimary||!touchStart||e.pointerId!==touchStart.pointer)return;
+ const start=touchStart;
+ scrollGesture(e);touchStart=null;
+ if(remoteReady&&start.session===remote&&!start.dragging)sendRemote({type:'click',...pointAt(remoteImage.getBoundingClientRect(),e.clientX,e.clientY,state.width,state.height)});
 });
 remoteImage.addEventListener('pointercancel',()=>{touchStart=null;});
 remoteImage.addEventListener('wheel',e=>{if(!remoteReady)return;e.preventDefault();sendRemote({type:'scroll',...pointAt(remoteImage.getBoundingClientRect(),e.clientX,e.clientY,state.width,state.height),dx:Math.max(-4000,Math.min(4000,e.deltaX)),dy:Math.max(-4000,Math.min(4000,e.deltaY))});},{passive:false});
