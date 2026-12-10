@@ -1,10 +1,34 @@
+<div align="center">
+  <a href="https://viewport-preview.vercel.app/"><img src="social-preview.jpg" alt="Viewport project preview" width="900"></a>
+
 # Viewport
 
-A mobile-first, single-page responsive website preview workspace. Paste a public HTTP(S) URL, select a viewport, and inspect its layout without a laptop.
+**Every screen. One place.**
+
+[![Open live site](https://img.shields.io/badge/Open%20live%20site-A7CF62?style=for-the-badge&logo=vercel&logoColor=121212)](https://viewport-preview.vercel.app/)
+
+</div>
+
+Mobile-first tool for previewing public websites at custom desktop, tablet and phone sizes and capturing screenshots.
+
+## At a glance
+
+| Explore | What it does |
+| --- | --- |
+| **Preview** | Open a public URL at a preset or custom size. |
+| **Inspect** | Compare desktop, tablet and phone layouts from one workspace. |
+| **Capture** | Export screenshots when the target and configured renderer support it. |
 
 ## Run locally
 
-Requires Node.js 22+. Run `npm test` for the unit tests, then `npm start` and open http://localhost:4173.
+Requires Node.js 22+.
+
+```sh
+npm test
+npm start
+```
+
+Open [localhost:4173](http://localhost:4173).
 
 Run `npm run build` to generate `dist/`, containing only the static frontend. The Vercel configuration uses this output. GitHub Actions runs unit tests and a mobile Chromium smoke test.
 
